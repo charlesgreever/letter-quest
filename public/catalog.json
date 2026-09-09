@@ -3,7 +3,42 @@
     {
       "id": "short-vowels",
       "title": "Short vowels",
-      "blurb": "CVC and blend review. Change one letter to make a new word."
+      "blurb": "Lessons 35\u201341. CVC and short-vowel review."
+    },
+    {
+      "id": "flsz-digraphs",
+      "title": "FLSZ and digraphs",
+      "blurb": "Lessons 42\u201353. ff/ll/ss/zz, all, ck, sh, th, ch, wh, ng, nk."
+    },
+    {
+      "id": "silent-e",
+      "title": "Silent e",
+      "blurb": "Lessons 54\u201362. a_e i_e o_e e_e u_e, ce, ge."
+    },
+    {
+      "id": "endings-syllables",
+      "title": "Endings and syllables",
+      "blurb": "Lessons 63\u201368. -es -ed -ing, open/closed, compounds."
+    },
+    {
+      "id": "advanced-patterns",
+      "title": "Advanced patterns",
+      "blurb": "Lessons 69\u201376. tch, dge, ild/old, y as vowel, -le."
+    },
+    {
+      "id": "r-controlled",
+      "title": "R-controlled",
+      "blurb": "Lessons 77\u201383. ar, or, er, ir, ur, wor."
+    },
+    {
+      "id": "vowel-teams",
+      "title": "Vowel teams",
+      "blurb": "Lessons 84\u201396. ai/ay, ee/ea, oa/ow, igh, oo, oi/oy, ou/ow."
+    },
+    {
+      "id": "suffixes",
+      "title": "Silent letters and suffixes",
+      "blurb": "Lessons 98\u2013110. kn/wr/mb, -s/-es, -er/-est, -ly, un-, doubling, drop e, y to i."
     },
     {
       "id": "custom",
@@ -12,110 +47,3034 @@
     }
   ],
   "lessons": {
-    "35": {
-      "id": "35",
+    "35a": {
+      "id": "35a",
       "title": "Short A",
       "concept": "short a review",
       "unit": "short-vowels",
-      "words": ["cap", "map", "sad", "bag", "jam", "flag"],
-      "chains": [
-        { "steps": ["cat", "hat", "has", "ham"] },
-        { "steps": ["mad", "map", "tap", "tag"] }
+      "words": [
+        "map",
+        "rat",
+        "had",
+        "lap",
+        "bag",
+        "tab"
       ],
-      "hearts": ["the", "a", "was"],
-      "sentences": ["The cat has a hat.", "I was sad."]
+      "chains": [
+        {
+          "steps": [
+            "mad",
+            "sad",
+            "sat",
+            "pat"
+          ]
+        },
+        {
+          "steps": [
+            "cat",
+            "cap",
+            "nap",
+            "nag"
+          ]
+        }
+      ],
+      "hearts": [
+        "the",
+        "said"
+      ],
+      "sentences": [
+        "The cat sat.",
+        "I said I had a bag."
+      ]
     },
-    "36": {
-      "id": "36",
+    "35b": {
+      "id": "35b",
+      "title": "AN AM",
+      "concept": "nasalized a (an, am)",
+      "unit": "short-vowels",
+      "words": [
+        "fan",
+        "can",
+        "ran",
+        "am",
+        "ham",
+        "jam"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "fan",
+            "man",
+            "pan",
+            "can"
+          ]
+        },
+        {
+          "steps": [
+            "am",
+            "ram",
+            "jam",
+            "ham"
+          ]
+        }
+      ],
+      "hearts": [
+        "the",
+        "said"
+      ],
+      "sentences": [
+        "I had a fan.",
+        "The man has a van."
+      ]
+    },
+    "35c": {
+      "id": "35c",
+      "title": "Short A Advanced",
+      "concept": "short a advanced review",
+      "unit": "short-vowels",
+      "words": [
+        "flag",
+        "grab",
+        "snap",
+        "last",
+        "band",
+        "camp"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "flag",
+            "flap",
+            "slap",
+            "clap"
+          ]
+        },
+        {
+          "steps": [
+            "land",
+            "sand",
+            "hand",
+            "band"
+          ]
+        }
+      ],
+      "hearts": [
+        "the",
+        "said"
+      ],
+      "sentences": [
+        "Pam can snap fast.",
+        "I am at band camp."
+      ]
+    },
+    "36a": {
+      "id": "36a",
       "title": "Short I",
       "concept": "short i review",
       "unit": "short-vowels",
-      "words": ["sit", "pin", "lid", "dig", "swim", "grip"],
-      "chains": [
-        { "steps": ["sit", "sip", "tip", "tin"] },
-        { "steps": ["big", "dig", "dim", "him"] }
+      "words": [
+        "fit",
+        "him",
+        "dip",
+        "pig",
+        "kid",
+        "win"
       ],
-      "hearts": ["is", "his", "I"],
-      "sentences": ["His pin is big.", "I sit and sip."]
+      "chains": [
+        {
+          "steps": [
+            "rip",
+            "lip",
+            "sip",
+            "sit"
+          ]
+        },
+        {
+          "steps": [
+            "win",
+            "tin",
+            "tip",
+            "hip"
+          ]
+        }
+      ],
+      "hearts": [
+        "to",
+        "do",
+        "of",
+        "see"
+      ],
+      "sentences": [
+        "Do I dim it?",
+        "The kid said to fix it."
+      ]
     },
-    "37": {
-      "id": "37",
+    "36b": {
+      "id": "36b",
+      "title": "Short I Advanced",
+      "concept": "short i advanced review",
+      "unit": "short-vowels",
+      "words": [
+        "mist",
+        "spit",
+        "twig",
+        "hint",
+        "rift",
+        "skip"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "spit",
+            "spin",
+            "skin",
+            "skim"
+          ]
+        },
+        {
+          "steps": [
+            "clip",
+            "flip",
+            "slip",
+            "slit"
+          ]
+        }
+      ],
+      "hearts": [
+        "to",
+        "do",
+        "of",
+        "see"
+      ],
+      "sentences": [
+        "I see the list.",
+        "The twin can lift it."
+      ]
+    },
+    "37a": {
+      "id": "37a",
       "title": "Short O",
       "concept": "short o review",
       "unit": "short-vowels",
-      "words": ["hot", "mop", "log", "box", "spot", "frog"],
-      "chains": [
-        { "steps": ["hot", "hop", "top", "tap"] },
-        { "steps": ["log", "lot", "pot", "pop"] }
+      "words": [
+        "not",
+        "sob",
+        "dog",
+        "hop",
+        "box",
+        "jog"
       ],
-      "hearts": ["to", "do", "of"],
-      "sentences": ["The frog is on a log.", "Do not hop on the box."]
+      "chains": [
+        {
+          "steps": [
+            "lot",
+            "log",
+            "dog",
+            "dot"
+          ]
+        },
+        {
+          "steps": [
+            "top",
+            "hop",
+            "hot",
+            "not"
+          ]
+        }
+      ],
+      "hearts": [
+        "he",
+        "be",
+        "me",
+        "from"
+      ],
+      "sentences": [
+        "He has a job.",
+        "Mom got me a dog."
+      ]
     },
-    "38": {
-      "id": "38",
-      "title": "A I O Review",
-      "concept": "short a, i, o review",
+    "37b": {
+      "id": "37b",
+      "title": "Short O Advanced",
+      "concept": "short o advanced review",
       "unit": "short-vowels",
-      "words": ["cat", "sit", "hot", "map", "dig", "box"],
-      "chains": [
-        { "steps": ["cat", "cot", "dot", "dog"] },
-        { "steps": ["sit", "sat", "sap", "sip"] }
+      "words": [
+        "frog",
+        "spot",
+        "drop",
+        "plot",
+        "cost",
+        "soft"
       ],
-      "hearts": ["was", "to", "is"],
-      "sentences": ["The dog sat on a log.", "It was hot."]
+      "chains": [
+        {
+          "steps": [
+            "cost",
+            "lost",
+            "loft",
+            "soft"
+          ]
+        },
+        {
+          "steps": [
+            "plot",
+            "slot",
+            "slob",
+            "blob"
+          ]
+        }
+      ],
+      "hearts": [
+        "he",
+        "be",
+        "me",
+        "from"
+      ],
+      "sentences": [
+        "He did not stop me.",
+        "I got the prop from him."
+      ]
     },
-    "39": {
-      "id": "39",
+    "39a": {
+      "id": "39a",
       "title": "Short U",
       "concept": "short u review",
       "unit": "short-vowels",
-      "words": ["sun", "cup", "bug", "run", "drum", "jump"],
-      "chains": [
-        { "steps": ["sun", "run", "rug", "mug"] },
-        { "steps": ["cup", "cap", "cat", "cut"] }
+      "words": [
+        "mug",
+        "tub",
+        "cut",
+        "run",
+        "jug",
+        "gum"
       ],
-      "hearts": ["the", "was", "of"],
-      "sentences": ["The bug is in a cup.", "I can run in the sun."]
+      "chains": [
+        {
+          "steps": [
+            "cup",
+            "cub",
+            "rub",
+            "rut"
+          ]
+        },
+        {
+          "steps": [
+            "run",
+            "sun",
+            "sum",
+            "hum"
+          ]
+        }
+      ],
+      "hearts": [
+        "look",
+        "book",
+        "are",
+        "was"
+      ],
+      "sentences": [
+        "Look at the sun.",
+        "The cup was hot."
+      ]
     },
     "39b": {
       "id": "39b",
       "title": "Short U Advanced",
       "concept": "short u advanced review",
       "unit": "short-vowels",
-      "source": "home practice photo",
-      "words": ["spun", "plum", "dust", "rugs", "bump", "tusk"],
-      "chains": [
-        { "steps": ["glum", "plum", "plug", "slug"] },
-        { "steps": ["rust", "must", "dust", "gust"] }
+      "words": [
+        "spun",
+        "plum",
+        "dust",
+        "rugs",
+        "bump",
+        "tusk"
       ],
-      "hearts": ["look", "book", "are", "was"],
-      "sentences": ["The cubs are fast.", "I was not in a club."]
+      "chains": [
+        {
+          "steps": [
+            "glum",
+            "plum",
+            "plug",
+            "slug"
+          ]
+        },
+        {
+          "steps": [
+            "rust",
+            "must",
+            "dust",
+            "gust"
+          ]
+        }
+      ],
+      "hearts": [
+        "look",
+        "book",
+        "are",
+        "was"
+      ],
+      "sentences": [
+        "The cubs are fast.",
+        "I was not in a club."
+      ]
     },
-    "40": {
-      "id": "40",
+    "40a": {
+      "id": "40a",
       "title": "Short E",
       "concept": "short e review",
       "unit": "short-vowels",
-      "words": ["bed", "hen", "net", "red", "sled", "desk"],
-      "chains": [
-        { "steps": ["hen", "pen", "pet", "pat"] },
-        { "steps": ["bed", "red", "rid", "lid"] }
+      "words": [
+        "men",
+        "get",
+        "ten",
+        "fed",
+        "yes",
+        "peg"
       ],
-      "hearts": ["said", "says", "they"],
-      "sentences": ["The hen is in the bed.", "They said yes."]
+      "chains": [
+        {
+          "steps": [
+            "leg",
+            "led",
+            "bed",
+            "bet"
+          ]
+        },
+        {
+          "steps": [
+            "met",
+            "set",
+            "yet",
+            "yes"
+          ]
+        }
+      ],
+      "hearts": [
+        "you",
+        "what",
+        "have"
+      ],
+      "sentences": [
+        "What did you get?",
+        "The men have a net."
+      ]
     },
-    "41": {
-      "id": "41",
-      "title": "All Short Vowels",
+    "40b": {
+      "id": "40b",
+      "title": "Short E Advanced",
+      "concept": "short e advanced review",
+      "unit": "short-vowels",
+      "words": [
+        "west",
+        "rent",
+        "bend",
+        "sped",
+        "fled",
+        "next"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "send",
+            "sent",
+            "went",
+            "west"
+          ]
+        },
+        {
+          "steps": [
+            "bled",
+            "fled",
+            "sled",
+            "sped"
+          ]
+        }
+      ],
+      "hearts": [
+        "you",
+        "what",
+        "have"
+      ],
+      "sentences": [
+        "You went west.",
+        "What did they send?"
+      ]
+    },
+    "41a": {
+      "id": "41a",
+      "title": "Short Vowel Review",
       "concept": "short vowel review",
       "unit": "short-vowels",
-      "words": ["cat", "sit", "hot", "sun", "hen", "jump"],
-      "chains": [
-        { "steps": ["cat", "cut", "cup", "cap"] },
-        { "steps": ["sit", "set", "sat", "sad"] }
+      "words": [
+        "has",
+        "man",
+        "ten",
+        "six",
+        "hot",
+        "run"
       ],
-      "hearts": ["was", "are", "said", "the"],
-      "sentences": ["The cub sat in the sun.", "They are sad."]
+      "chains": [
+        {
+          "steps": [
+            "cut",
+            "but",
+            "bet",
+            "met"
+          ]
+        },
+        {
+          "steps": [
+            "had",
+            "hid",
+            "hit",
+            "hot"
+          ]
+        }
+      ],
+      "hearts": [
+        "you",
+        "what",
+        "have",
+        "are",
+        "was"
+      ],
+      "sentences": [
+        "The cub sat in the sun.",
+        "They are sad."
+      ]
+    },
+    "41b": {
+      "id": "41b",
+      "title": "Short Vowel Adv 1",
+      "concept": "short vowel advanced review 1",
+      "unit": "short-vowels",
+      "words": [
+        "hand",
+        "fast",
+        "list",
+        "stop",
+        "jump"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "just",
+            "rust",
+            "rest",
+            "west"
+          ]
+        },
+        {
+          "steps": [
+            "mist",
+            "fist",
+            "fast",
+            "past"
+          ]
+        }
+      ],
+      "hearts": [
+        "you",
+        "what",
+        "have"
+      ],
+      "sentences": [
+        "Just rest.",
+        "It was a fast jump."
+      ]
+    },
+    "41c": {
+      "id": "41c",
+      "title": "Short Vowel Adv 2",
+      "concept": "short vowel advanced review 2",
+      "unit": "short-vowels",
+      "words": [
+        "craft",
+        "spent",
+        "frost",
+        "crust",
+        "split",
+        "strap"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "scram",
+            "scrap",
+            "strap",
+            "strip"
+          ]
+        },
+        {
+          "steps": [
+            "grand",
+            "gland",
+            "bland",
+            "blend"
+          ]
+        }
+      ],
+      "hearts": [
+        "you",
+        "what",
+        "have"
+      ],
+      "sentences": [
+        "Look at the big plant.",
+        "I had a blast."
+      ]
+    },
+    "42": {
+      "id": "42",
+      "title": "FF LL SS ZZ",
+      "concept": "ff, ll, ss, zz",
+      "unit": "flsz-digraphs",
+      "words": [
+        "off",
+        "bell",
+        "still",
+        "mess",
+        "grass",
+        "jazz"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "fell",
+            "tell",
+            "sell",
+            "spell"
+          ]
+        },
+        {
+          "steps": [
+            "moss",
+            "toss",
+            "loss",
+            "floss"
+          ]
+        }
+      ],
+      "hearts": [
+        "your",
+        "want"
+      ],
+      "sentences": [
+        "I want to have less stuff.",
+        "Your doll fell off the desk."
+      ]
+    },
+    "43": {
+      "id": "43",
+      "title": "ALL OLL ULL",
+      "concept": "-all, -oll, -ull",
+      "unit": "flsz-digraphs",
+      "words": [
+        "tall",
+        "call",
+        "wall",
+        "poll",
+        "full",
+        "bull"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "all",
+            "fall",
+            "mall",
+            "small"
+          ]
+        },
+        {
+          "steps": [
+            "call",
+            "hall",
+            "tall",
+            "stall"
+          ]
+        }
+      ],
+      "hearts": [
+        "go",
+        "no",
+        "so"
+      ],
+      "sentences": [
+        "Go to the mall.",
+        "The bull is so tall."
+      ]
+    },
+    "44": {
+      "id": "44",
+      "title": "CK",
+      "concept": "ck",
+      "unit": "flsz-digraphs",
+      "words": [
+        "back",
+        "deck",
+        "sick",
+        "rock",
+        "duck",
+        "stuck"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "rock",
+            "sock",
+            "lock",
+            "block"
+          ]
+        },
+        {
+          "steps": [
+            "lick",
+            "pick",
+            "sick",
+            "stick"
+          ]
+        }
+      ],
+      "hearts": [
+        "goes",
+        "says"
+      ],
+      "sentences": [
+        "The duck goes back.",
+        "He says he is sick."
+      ]
+    },
+    "45": {
+      "id": "45",
+      "title": "SH",
+      "concept": "sh",
+      "unit": "flsz-digraphs",
+      "words": [
+        "shop",
+        "shin",
+        "shed",
+        "dish",
+        "lash",
+        "crush"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "shin",
+            "ship",
+            "shop",
+            "shot"
+          ]
+        },
+        {
+          "steps": [
+            "rash",
+            "dash",
+            "dish",
+            "wish"
+          ]
+        }
+      ],
+      "hearts": [
+        "she",
+        "we"
+      ],
+      "sentences": [
+        "She is at the shop.",
+        "We wish for a ship."
+      ]
+    },
+    "46": {
+      "id": "46",
+      "title": "Voiced TH",
+      "concept": "voiced th (this)",
+      "unit": "flsz-digraphs",
+      "words": [
+        "that",
+        "then",
+        "them",
+        "this",
+        "than"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "that",
+            "than",
+            "then",
+            "them"
+          ]
+        }
+      ],
+      "hearts": [
+        "they",
+        "their"
+      ],
+      "sentences": [
+        "This is their dish.",
+        "They sat then."
+      ]
+    },
+    "47": {
+      "id": "47",
+      "title": "Unvoiced TH",
+      "concept": "unvoiced th (thin)",
+      "unit": "flsz-digraphs",
+      "words": [
+        "thin",
+        "thud",
+        "bath",
+        "with",
+        "cloth",
+        "tenth"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "moth",
+            "math",
+            "path",
+            "bath"
+          ]
+        },
+        {
+          "steps": [
+            "thin",
+            "thick",
+            "tick",
+            "sick"
+          ]
+        }
+      ],
+      "hearts": [
+        "were"
+      ],
+      "sentences": [
+        "The moth was on the path.",
+        "They were in the bath."
+      ]
+    },
+    "48": {
+      "id": "48",
+      "title": "CH",
+      "concept": "ch",
+      "unit": "flsz-digraphs",
+      "words": [
+        "chip",
+        "chum",
+        "much",
+        "lunch",
+        "pinch",
+        "check"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "chop",
+            "chip",
+            "chin",
+            "chick"
+          ]
+        },
+        {
+          "steps": [
+            "inch",
+            "pinch",
+            "punch",
+            "lunch"
+          ]
+        }
+      ],
+      "hearts": [
+        "talk",
+        "walk"
+      ],
+      "sentences": [
+        "We talk at lunch.",
+        "Walk with the chick."
+      ]
+    },
+    "49": {
+      "id": "49",
+      "title": "Digraphs Review 1",
+      "concept": "digraphs review 1",
+      "unit": "flsz-digraphs",
+      "words": [
+        "kick",
+        "neck",
+        "luck",
+        "shop",
+        "shin",
+        "wish"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "ship",
+            "shop",
+            "chop",
+            "chip"
+          ]
+        },
+        {
+          "steps": [
+            "lash",
+            "mash",
+            "math",
+            "path"
+          ]
+        }
+      ],
+      "hearts": [
+        "does",
+        "says",
+        "she",
+        "we",
+        "they",
+        "their",
+        "were",
+        "walk",
+        "talk"
+      ],
+      "sentences": [
+        "She does the dishes.",
+        "They walk to the shop."
+      ]
+    },
+    "50": {
+      "id": "50",
+      "title": "WH PH",
+      "concept": "wh, ph",
+      "unit": "flsz-digraphs",
+      "words": [
+        "which",
+        "when",
+        "whisk",
+        "graph"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "whip",
+            "whim",
+            "whiz",
+            "which"
+          ]
+        }
+      ],
+      "hearts": [
+        "who"
+      ],
+      "sentences": [
+        "Who has the whisk?",
+        "Which graph is this?"
+      ]
+    },
+    "51": {
+      "id": "51",
+      "title": "NG",
+      "concept": "ng",
+      "unit": "flsz-digraphs",
+      "words": [
+        "wing",
+        "rang",
+        "sang",
+        "long",
+        "song",
+        "lung"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "sing",
+            "ring",
+            "wing",
+            "thing"
+          ]
+        },
+        {
+          "steps": [
+            "sang",
+            "rang",
+            "bang",
+            "hang"
+          ]
+        }
+      ],
+      "hearts": [
+        "or",
+        "for"
+      ],
+      "sentences": [
+        "Sing a long song.",
+        "The ring is for him."
+      ]
+    },
+    "52": {
+      "id": "52",
+      "title": "NK",
+      "concept": "nk",
+      "unit": "flsz-digraphs",
+      "words": [
+        "pink",
+        "link",
+        "tank",
+        "bunk",
+        "trunk",
+        "thank"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "ink",
+            "rink",
+            "sink",
+            "pink"
+          ]
+        },
+        {
+          "steps": [
+            "sank",
+            "bank",
+            "tank",
+            "rank"
+          ]
+        }
+      ],
+      "hearts": [
+        "there",
+        "where"
+      ],
+      "sentences": [
+        "Where is the pink ink?",
+        "There is a tank."
+      ]
+    },
+    "53": {
+      "id": "53",
+      "title": "Digraphs Review 2",
+      "concept": "digraphs review 2",
+      "unit": "flsz-digraphs",
+      "words": [
+        "shrimp",
+        "shrug",
+        "throb",
+        "thrift",
+        "spring",
+        "strong"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "string",
+            "strong",
+            "strung",
+            "sprung"
+          ]
+        },
+        {
+          "steps": [
+            "spring",
+            "sprint",
+            "print",
+            "prints"
+          ]
+        }
+      ],
+      "hearts": [
+        "who"
+      ],
+      "sentences": [
+        "The strong spring.",
+        "Who can sprint?"
+      ]
+    },
+    "54": {
+      "id": "54",
+      "title": "A_E",
+      "concept": "a_e",
+      "unit": "silent-e",
+      "words": [
+        "make",
+        "cape",
+        "fade",
+        "plate",
+        "skate",
+        "shade"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "make",
+            "lake",
+            "cake",
+            "bake"
+          ]
+        },
+        {
+          "steps": [
+            "name",
+            "same",
+            "came",
+            "game"
+          ]
+        }
+      ],
+      "hearts": [
+        "who"
+      ],
+      "sentences": [
+        "Make a cake.",
+        "They came to the lake."
+      ]
+    },
+    "55": {
+      "id": "55",
+      "title": "I_E",
+      "concept": "i_e",
+      "unit": "silent-e",
+      "words": [
+        "bike",
+        "fine",
+        "kite",
+        "life",
+        "slide",
+        "spike"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "side",
+            "hide",
+            "tide",
+            "wide"
+          ]
+        },
+        {
+          "steps": [
+            "like",
+            "bike",
+            "hike",
+            "pike"
+          ]
+        }
+      ],
+      "hearts": [
+        "by",
+        "my"
+      ],
+      "sentences": [
+        "I like my bike.",
+        "Hide by the slide."
+      ]
+    },
+    "56": {
+      "id": "56",
+      "title": "O_E",
+      "concept": "o_e",
+      "unit": "silent-e",
+      "words": [
+        "hope",
+        "note",
+        "bone",
+        "close",
+        "phone",
+        "those"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "rope",
+            "mope",
+            "cope",
+            "hope"
+          ]
+        },
+        {
+          "steps": [
+            "woke",
+            "joke",
+            "poke",
+            "spoke"
+          ]
+        }
+      ],
+      "hearts": [
+        "by",
+        "my"
+      ],
+      "sentences": [
+        "I hope those notes.",
+        "He spoke on the phone."
+      ]
+    },
+    "57": {
+      "id": "57",
+      "title": "E_E Review",
+      "concept": "e_e and review",
+      "unit": "silent-e",
+      "words": [
+        "eve",
+        "theme",
+        "these",
+        "here",
+        "shape",
+        "while"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "ride",
+            "rode",
+            "mode",
+            "made"
+          ]
+        },
+        {
+          "steps": [
+            "came",
+            "tame",
+            "time",
+            "lime"
+          ]
+        }
+      ],
+      "hearts": [
+        "who",
+        "by",
+        "my"
+      ],
+      "sentences": [
+        "These are here.",
+        "Who rode by?"
+      ]
+    },
+    "58": {
+      "id": "58",
+      "title": "U_E",
+      "concept": "u_e",
+      "unit": "silent-e",
+      "words": [
+        "cube",
+        "mute",
+        "fuse",
+        "tune",
+        "rule",
+        "June"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "mule",
+            "mute",
+            "cute",
+            "cube"
+          ]
+        },
+        {
+          "steps": [
+            "use",
+            "muse",
+            "fuse",
+            "fume"
+          ]
+        }
+      ],
+      "hearts": [
+        "one",
+        "once"
+      ],
+      "sentences": [
+        "Use one cube.",
+        "Once I had a mule."
+      ]
+    },
+    "59": {
+      "id": "59",
+      "title": "Silent E Review",
+      "concept": "silent e review 2",
+      "unit": "silent-e",
+      "words": [
+        "grade",
+        "chase",
+        "slide",
+        "quite",
+        "froze",
+        "these"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "tune",
+            "tone",
+            "cone",
+            "cane"
+          ]
+        },
+        {
+          "steps": [
+            "tame",
+            "time",
+            "dime",
+            "dome"
+          ]
+        }
+      ],
+      "hearts": [
+        "who",
+        "by",
+        "my",
+        "one",
+        "once"
+      ],
+      "sentences": [
+        "These are quite fine.",
+        "Who made the grade?"
+      ]
+    },
+    "60": {
+      "id": "60",
+      "title": "CE /s/",
+      "concept": "_ce /s/",
+      "unit": "silent-e",
+      "words": [
+        "nice",
+        "race",
+        "lace",
+        "place",
+        "spice",
+        "twice"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "face",
+            "pace",
+            "lace",
+            "race"
+          ]
+        },
+        {
+          "steps": [
+            "ice",
+            "mice",
+            "nice",
+            "lice"
+          ]
+        }
+      ],
+      "hearts": [
+        "who",
+        "by",
+        "my",
+        "one",
+        "once"
+      ],
+      "sentences": [
+        "The race is nice.",
+        "Mice like ice."
+      ]
+    },
+    "61": {
+      "id": "61",
+      "title": "GE /j/",
+      "concept": "_ge /j/",
+      "unit": "silent-e",
+      "words": [
+        "age",
+        "cage",
+        "sage",
+        "rage",
+        "wage",
+        "change"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "cage",
+            "wage",
+            "sage",
+            "stage"
+          ]
+        },
+        {
+          "steps": [
+            "age",
+            "page",
+            "rage",
+            "range"
+          ]
+        }
+      ],
+      "hearts": [
+        "who",
+        "by",
+        "my",
+        "one",
+        "once"
+      ],
+      "sentences": [
+        "Change the page.",
+        "The cage is on the stage."
+      ]
+    },
+    "62": {
+      "id": "62",
+      "title": "Silent E Exceptions",
+      "concept": "silent e exceptions",
+      "unit": "silent-e",
+      "words": [
+        "give",
+        "live",
+        "love",
+        "some",
+        "done",
+        "none"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "give",
+            "live",
+            "love"
+          ]
+        },
+        {
+          "steps": [
+            "dove",
+            "none",
+            "done"
+          ]
+        }
+      ],
+      "hearts": [
+        "who",
+        "by",
+        "my",
+        "one",
+        "once"
+      ],
+      "sentences": [
+        "Give some love.",
+        "None are done."
+      ]
+    },
+    "63": {
+      "id": "63",
+      "title": "-ES",
+      "concept": "-es",
+      "unit": "endings-syllables",
+      "words": [
+        "glasses",
+        "dishes",
+        "lashes",
+        "boxes",
+        "lunches",
+        "brushes"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "sash",
+            "sashes"
+          ]
+        },
+        {
+          "steps": [
+            "tax",
+            "taxes"
+          ]
+        },
+        {
+          "steps": [
+            "dress",
+            "dresses"
+          ]
+        },
+        {
+          "steps": [
+            "bench",
+            "benches"
+          ]
+        }
+      ],
+      "hearts": [
+        "two",
+        "does"
+      ],
+      "sentences": [
+        "There are two classes.",
+        "Does he do the dishes?"
+      ]
+    },
+    "64": {
+      "id": "64",
+      "title": "-ED",
+      "concept": "-ed",
+      "unit": "endings-syllables",
+      "words": [
+        "yelled",
+        "pulled",
+        "fixed",
+        "picked",
+        "ended",
+        "rested"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "fill",
+            "filled"
+          ]
+        },
+        {
+          "steps": [
+            "block",
+            "blocked"
+          ]
+        },
+        {
+          "steps": [
+            "call",
+            "called"
+          ]
+        },
+        {
+          "steps": [
+            "wish",
+            "wished"
+          ]
+        }
+      ],
+      "hearts": [
+        "any",
+        "many"
+      ],
+      "sentences": [
+        "She fixed many of the kites.",
+        "Have they missed any shots?"
+      ]
+    },
+    "65": {
+      "id": "65",
+      "title": "-ING",
+      "concept": "-ing",
+      "unit": "endings-syllables",
+      "words": [
+        "asking",
+        "sending",
+        "resting",
+        "fishing",
+        "thinking",
+        "singing"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "act",
+            "acting"
+          ]
+        },
+        {
+          "steps": [
+            "help",
+            "helping"
+          ]
+        },
+        {
+          "steps": [
+            "sink",
+            "sinking"
+          ]
+        },
+        {
+          "steps": [
+            "stand",
+            "standing"
+          ]
+        }
+      ],
+      "hearts": [
+        "been",
+        "into"
+      ],
+      "sentences": [
+        "Have you been camping?",
+        "He is lifting the box into the trunk."
+      ]
+    },
+    "66": {
+      "id": "66",
+      "title": "Open / Closed",
+      "concept": "open and closed syllables",
+      "unit": "endings-syllables",
+      "words": [
+        "we",
+        "wet",
+        "hi",
+        "him",
+        "go",
+        "got",
+        "me",
+        "met",
+        "red"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "no",
+            "not"
+          ]
+        },
+        {
+          "steps": [
+            "so",
+            "sod"
+          ]
+        },
+        {
+          "steps": [
+            "be",
+            "bed"
+          ]
+        },
+        {
+          "steps": [
+            "hi",
+            "hit"
+          ]
+        }
+      ],
+      "hearts": [
+        "friend"
+      ],
+      "sentences": [
+        "My friend has to go home.",
+        "We will go on many hikes."
+      ]
+    },
+    "67a": {
+      "id": "67a",
+      "title": "Compounds",
+      "concept": "compound words",
+      "unit": "endings-syllables",
+      "words": [
+        "uphill",
+        "himself",
+        "bathtub",
+        "stepdad",
+        "sandbox",
+        "something"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "sun",
+            "sunset"
+          ]
+        },
+        {
+          "steps": [
+            "hot",
+            "hotdog"
+          ]
+        },
+        {
+          "steps": [
+            "kick",
+            "kickball"
+          ]
+        }
+      ],
+      "hearts": [
+        "because"
+      ],
+      "sentences": [
+        "We stop because it is hot.",
+        "He sits in the sandbox."
+      ]
+    },
+    "67b": {
+      "id": "67b",
+      "title": "Closed/Closed",
+      "concept": "closed/closed syllables",
+      "unit": "endings-syllables",
+      "words": [
+        "rocket",
+        "until",
+        "dentist",
+        "napkin",
+        "contest",
+        "absent"
+      ],
+      "chains": [],
+      "hearts": [],
+      "sentences": [
+        "The rocket is fast.",
+        "Wait until the contest."
+      ]
+    },
+    "68": {
+      "id": "68",
+      "title": "Open/Closed 2",
+      "concept": "open/closed syllable words",
+      "unit": "endings-syllables",
+      "words": [
+        "open",
+        "item",
+        "music",
+        "secret",
+        "frozen"
+      ],
+      "chains": [],
+      "hearts": [],
+      "sentences": [
+        "The music is open.",
+        "It is a secret."
+      ]
+    },
+    "69": {
+      "id": "69",
+      "title": "TCH",
+      "concept": "tch",
+      "unit": "advanced-patterns",
+      "words": [
+        "match",
+        "catch",
+        "pitch",
+        "switch",
+        "sketch",
+        "stretch"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "latch",
+            "batch",
+            "hatch",
+            "patch"
+          ]
+        },
+        {
+          "steps": [
+            "itch",
+            "pitch",
+            "ditch",
+            "witch"
+          ]
+        }
+      ],
+      "hearts": [
+        "woman",
+        "women"
+      ],
+      "sentences": [
+        "The woman can catch.",
+        "The women sketch."
+      ]
+    },
+    "70": {
+      "id": "70",
+      "title": "DGE",
+      "concept": "dge",
+      "unit": "advanced-patterns",
+      "words": [
+        "ledge",
+        "nudge",
+        "ridge",
+        "dodge",
+        "wedge",
+        "badge"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "edge",
+            "wedge",
+            "ledge",
+            "hedge"
+          ]
+        },
+        {
+          "steps": [
+            "fudge",
+            "nudge",
+            "judge",
+            "budge"
+          ]
+        }
+      ],
+      "hearts": [
+        "move"
+      ],
+      "sentences": [
+        "Do not budge.",
+        "Move off the ledge."
+      ]
+    },
+    "72": {
+      "id": "72",
+      "title": "ILD OLD IND",
+      "concept": "ild, old, ind, olt, ost",
+      "unit": "advanced-patterns",
+      "words": [
+        "mild",
+        "mind",
+        "hold",
+        "host",
+        "bolt",
+        "child"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "cold",
+            "bold",
+            "mold",
+            "gold"
+          ]
+        },
+        {
+          "steps": [
+            "find",
+            "bind",
+            "kind",
+            "rind"
+          ]
+        }
+      ],
+      "hearts": [
+        "both"
+      ],
+      "sentences": [
+        "Both are gold.",
+        "Find the child."
+      ]
+    },
+    "73": {
+      "id": "73",
+      "title": "Y as Long I",
+      "concept": "y as long i",
+      "unit": "advanced-patterns",
+      "words": [
+        "sly",
+        "cry",
+        "fry",
+        "spy",
+        "pry",
+        "why"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "cry",
+            "try",
+            "dry",
+            "pry"
+          ]
+        },
+        {
+          "steps": [
+            "fry",
+            "fly",
+            "sly",
+            "sky"
+          ]
+        }
+      ],
+      "hearts": [
+        "four"
+      ],
+      "sentences": [
+        "Try to fly.",
+        "Why cry?"
+      ]
+    },
+    "74": {
+      "id": "74",
+      "title": "Y as Long E",
+      "concept": "y as long e",
+      "unit": "advanced-patterns",
+      "words": [
+        "sunny",
+        "muddy",
+        "penny",
+        "puppy",
+        "lady",
+        "tiny"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "sunny",
+            "funny",
+            "bunny",
+            "buddy"
+          ]
+        },
+        {
+          "steps": [
+            "happy",
+            "hoppy",
+            "poppy",
+            "puppy"
+          ]
+        }
+      ],
+      "hearts": [
+        "forty"
+      ],
+      "sentences": [
+        "The puppy is funny.",
+        "It is a sunny day."
+      ]
+    },
+    "75": {
+      "id": "75",
+      "title": "-LE",
+      "concept": "-le (apple)",
+      "unit": "advanced-patterns",
+      "words": [
+        "table",
+        "saddle",
+        "settle",
+        "meddle",
+        "puzzle",
+        "simple"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "jiggle",
+            "wiggle",
+            "giggle",
+            "goggle"
+          ]
+        },
+        {
+          "steps": [
+            "muzzle",
+            "puzzle",
+            "nuzzle",
+            "nozzle"
+          ]
+        }
+      ],
+      "hearts": [
+        "people"
+      ],
+      "sentences": [
+        "People giggle.",
+        "The puzzle is simple."
+      ]
+    },
+    "76": {
+      "id": "76",
+      "title": "Endings Review",
+      "concept": "ending spelling patterns review",
+      "unit": "advanced-patterns",
+      "words": [
+        "most",
+        "told",
+        "child",
+        "baby",
+        "happy",
+        "lucky"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "child",
+            "wild",
+            "mild",
+            "mind"
+          ]
+        },
+        {
+          "steps": [
+            "try",
+            "cry",
+            "pry",
+            "fry"
+          ]
+        }
+      ],
+      "hearts": [
+        "both",
+        "four",
+        "forty",
+        "people"
+      ],
+      "sentences": [
+        "Most people try.",
+        "The child is happy."
+      ]
+    },
+    "77": {
+      "id": "77",
+      "title": "AR",
+      "concept": "ar",
+      "unit": "r-controlled",
+      "words": [
+        "far",
+        "star",
+        "card",
+        "harm",
+        "mark",
+        "sharp"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "cart",
+            "part",
+            "mart",
+            "smart"
+          ]
+        },
+        {
+          "steps": [
+            "bark",
+            "dark",
+            "park",
+            "spark"
+          ]
+        }
+      ],
+      "hearts": [
+        "pretty"
+      ],
+      "sentences": [
+        "The star is far.",
+        "A pretty park."
+      ]
+    },
+    "78": {
+      "id": "78",
+      "title": "OR ORE",
+      "concept": "or, ore",
+      "unit": "r-controlled",
+      "words": [
+        "fork",
+        "sort",
+        "storm",
+        "core",
+        "score",
+        "shore"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "sort",
+            "fort",
+            "port",
+            "sport"
+          ]
+        },
+        {
+          "steps": [
+            "sore",
+            "more",
+            "core",
+            "score"
+          ]
+        }
+      ],
+      "hearts": [
+        "nothing"
+      ],
+      "sentences": [
+        "Nothing at the store.",
+        "The storm is at the shore."
+      ]
+    },
+    "80": {
+      "id": "80",
+      "title": "ER",
+      "concept": "er",
+      "unit": "r-controlled",
+      "words": [
+        "verb",
+        "fern",
+        "stern",
+        "perch",
+        "never",
+        "after"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "her",
+            "per",
+            "perch",
+            "perk"
+          ]
+        },
+        {
+          "steps": [
+            "nerve",
+            "serve",
+            "swerve"
+          ]
+        }
+      ],
+      "hearts": [
+        "other",
+        "another"
+      ],
+      "sentences": [
+        "Never after.",
+        "Serve her."
+      ]
+    },
+    "81": {
+      "id": "81",
+      "title": "IR UR",
+      "concept": "ir, ur",
+      "unit": "r-controlled",
+      "words": [
+        "bird",
+        "dirt",
+        "shirt",
+        "burn",
+        "surf",
+        "curl"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "fur",
+            "furl",
+            "curl",
+            "curb"
+          ]
+        },
+        {
+          "steps": [
+            "sir",
+            "fir",
+            "first",
+            "thirst"
+          ]
+        }
+      ],
+      "hearts": [
+        "mother",
+        "brother"
+      ],
+      "sentences": [
+        "The bird is in the dirt.",
+        "My brother has a shirt."
+      ]
+    },
+    "82": {
+      "id": "82",
+      "title": "ER IR UR WOR",
+      "concept": "er, ir, ur, wor",
+      "unit": "r-controlled",
+      "words": [
+        "thirst",
+        "birth",
+        "nurse",
+        "river",
+        "paper",
+        "worm"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "work",
+            "worm",
+            "word",
+            "world"
+          ]
+        },
+        {
+          "steps": [
+            "herd",
+            "her",
+            "per",
+            "perch"
+          ]
+        }
+      ],
+      "hearts": [
+        "other",
+        "another",
+        "mother",
+        "brother"
+      ],
+      "sentences": [
+        "The worm is at work.",
+        "Her brother is first."
+      ]
+    },
+    "83": {
+      "id": "83",
+      "title": "R-Controlled Review",
+      "concept": "r-controlled vowels review",
+      "unit": "r-controlled",
+      "words": [
+        "art",
+        "sharp",
+        "target",
+        "first",
+        "purse",
+        "under"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "her",
+            "herd",
+            "hard",
+            "harm"
+          ]
+        },
+        {
+          "steps": [
+            "curl",
+            "curb",
+            "carb",
+            "card"
+          ]
+        }
+      ],
+      "hearts": [
+        "father",
+        "water"
+      ],
+      "sentences": [
+        "Father has a card.",
+        "Water is under the fern."
+      ]
+    },
+    "84": {
+      "id": "84",
+      "title": "AI AY",
+      "concept": "ai, ay",
+      "unit": "vowel-teams",
+      "words": [
+        "main",
+        "wait",
+        "say",
+        "tray"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "main",
+            "rain",
+            "pain",
+            "chain"
+          ]
+        },
+        {
+          "steps": [
+            "day",
+            "say",
+            "pay",
+            "play"
+          ]
+        }
+      ],
+      "hearts": [
+        "today",
+        "very"
+      ],
+      "sentences": [
+        "Play today.",
+        "Wait in the rain."
+      ]
+    },
+    "85": {
+      "id": "85",
+      "title": "EE EA EY",
+      "concept": "ee, ea, ey",
+      "unit": "vowel-teams",
+      "words": [
+        "seed",
+        "meet",
+        "sleep",
+        "east",
+        "beam",
+        "clean"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "meet",
+            "beet",
+            "feet",
+            "sheet"
+          ]
+        },
+        {
+          "steps": [
+            "eat",
+            "each",
+            "peach",
+            "reach"
+          ]
+        }
+      ],
+      "hearts": [
+        "above",
+        "among"
+      ],
+      "sentences": [
+        "Meet me east.",
+        "Each peach is clean."
+      ]
+    },
+    "86": {
+      "id": "86",
+      "title": "OA OW OE",
+      "concept": "oa, ow, oe",
+      "unit": "vowel-teams",
+      "words": [
+        "load",
+        "coat",
+        "snow",
+        "grow",
+        "toe",
+        "doe"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "moat",
+            "boat",
+            "coat",
+            "goat"
+          ]
+        },
+        {
+          "steps": [
+            "low",
+            "flow",
+            "slow",
+            "glow"
+          ]
+        }
+      ],
+      "hearts": [
+        "again",
+        "against"
+      ],
+      "sentences": [
+        "The boat is slow.",
+        "The goat has a coat."
+      ]
+    },
+    "87": {
+      "id": "87",
+      "title": "IE IGH",
+      "concept": "ie, igh",
+      "unit": "vowel-teams",
+      "words": [
+        "tie",
+        "lies",
+        "right",
+        "bright"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "sight",
+            "fight",
+            "night",
+            "light"
+          ]
+        },
+        {
+          "steps": [
+            "lie",
+            "pie",
+            "tie",
+            "ties"
+          ]
+        }
+      ],
+      "hearts": [
+        "always",
+        "almost"
+      ],
+      "sentences": [
+        "The light is bright.",
+        "Tie it at night."
+      ]
+    },
+    "89": {
+      "id": "89",
+      "title": "OO (book)",
+      "concept": "u, oo (book)",
+      "unit": "vowel-teams",
+      "words": [
+        "put",
+        "bush",
+        "push",
+        "full",
+        "foot",
+        "hood"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "good",
+            "wood",
+            "hood",
+            "hook"
+          ]
+        },
+        {
+          "steps": [
+            "look",
+            "took",
+            "book",
+            "brook"
+          ]
+        }
+      ],
+      "hearts": [
+        "poor",
+        "door",
+        "floor"
+      ],
+      "sentences": [
+        "Look at the book.",
+        "The wood is good."
+      ]
+    },
+    "90": {
+      "id": "90",
+      "title": "OO (moon)",
+      "concept": "oo (moon)",
+      "unit": "vowel-teams",
+      "words": [
+        "roof",
+        "soon",
+        "pool",
+        "hoop",
+        "bloom",
+        "scoop"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "roof",
+            "room",
+            "root",
+            "boot"
+          ]
+        },
+        {
+          "steps": [
+            "soon",
+            "moon",
+            "moo",
+            "too"
+          ]
+        }
+      ],
+      "hearts": [
+        "won",
+        "son"
+      ],
+      "sentences": [
+        "Soon the moon.",
+        "The boot is in the room."
+      ]
+    },
+    "91": {
+      "id": "91",
+      "title": "EW UI UE",
+      "concept": "ew, ui, ue",
+      "unit": "vowel-teams",
+      "words": [
+        "dew",
+        "grew",
+        "flew",
+        "threw",
+        "suit",
+        "fruit"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "new",
+            "dew",
+            "drew",
+            "brew"
+          ]
+        },
+        {
+          "steps": [
+            "blue",
+            "clue",
+            "glue"
+          ]
+        }
+      ],
+      "hearts": [
+        "month"
+      ],
+      "sentences": [
+        "The fruit is blue.",
+        "A new clue."
+      ]
+    },
+    "93": {
+      "id": "93",
+      "title": "AU AW AUGH",
+      "concept": "au, aw, augh",
+      "unit": "vowel-teams",
+      "words": [
+        "haul",
+        "sauce",
+        "pause",
+        "raw",
+        "hawk",
+        "draw"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "raw",
+            "saw",
+            "law",
+            "jaw"
+          ]
+        },
+        {
+          "steps": [
+            "dawn",
+            "lawn",
+            "yawn",
+            "pawn"
+          ]
+        }
+      ],
+      "hearts": [
+        "hour",
+        "minute"
+      ],
+      "sentences": [
+        "Saw the hawk at dawn.",
+        "Pause on the lawn."
+      ]
+    },
+    "94": {
+      "id": "94",
+      "title": "EA (head)",
+      "concept": "ea (head), a (water)",
+      "unit": "vowel-teams",
+      "words": [
+        "bread",
+        "heavy",
+        "meant",
+        "spread",
+        "swan",
+        "watch"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "lead",
+            "head",
+            "read",
+            "ready"
+          ]
+        },
+        {
+          "steps": [
+            "tread",
+            "dread",
+            "bread",
+            "breath"
+          ]
+        }
+      ],
+      "hearts": [
+        "monday",
+        "wednesday"
+      ],
+      "sentences": [
+        "The bread is ready.",
+        "Read on Monday."
+      ]
+    },
+    "95": {
+      "id": "95",
+      "title": "OI OY",
+      "concept": "oi, oy",
+      "unit": "vowel-teams",
+      "words": [
+        "boil",
+        "join",
+        "choice",
+        "toy",
+        "joy",
+        "enjoy"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "foil",
+            "coil",
+            "soil",
+            "spoil"
+          ]
+        },
+        {
+          "steps": [
+            "coin",
+            "join",
+            "joint",
+            "point"
+          ]
+        }
+      ],
+      "hearts": [
+        "february"
+      ],
+      "sentences": [
+        "Join in the joy.",
+        "Do not spoil the soil."
+      ]
+    },
+    "96": {
+      "id": "96",
+      "title": "OU OW",
+      "concept": "ou, ow",
+      "unit": "vowel-teams",
+      "words": [
+        "out",
+        "loud",
+        "sound",
+        "mouth",
+        "now",
+        "town"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "now",
+            "cow",
+            "how",
+            "vow"
+          ]
+        },
+        {
+          "steps": [
+            "found",
+            "bound",
+            "pound",
+            "round"
+          ]
+        }
+      ],
+      "hearts": [
+        "eye",
+        "heart"
+      ],
+      "sentences": [
+        "The cow is in town.",
+        "How loud now?"
+      ]
+    },
+    "98": {
+      "id": "98",
+      "title": "KN WR MB",
+      "concept": "kn, wr, mb",
+      "unit": "suffixes",
+      "words": [
+        "know",
+        "knife",
+        "knock",
+        "wrap",
+        "wrist",
+        "wrote"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "know",
+            "knew",
+            "knee",
+            "kneel"
+          ]
+        },
+        {
+          "steps": [
+            "wrote",
+            "write",
+            "writes"
+          ]
+        }
+      ],
+      "hearts": [
+        "about"
+      ],
+      "sentences": [
+        "I know about it.",
+        "Write on the wrap."
+      ]
+    },
+    "99": {
+      "id": "99",
+      "title": "Suffix -S -ES",
+      "concept": "suffixes -s, -es",
+      "unit": "suffixes",
+      "words": [
+        "stars",
+        "dishes",
+        "mounds",
+        "classes",
+        "plays",
+        "mixes"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "cloud",
+            "clouds"
+          ]
+        },
+        {
+          "steps": [
+            "beach",
+            "beaches"
+          ]
+        },
+        {
+          "steps": [
+            "show",
+            "shows"
+          ]
+        },
+        {
+          "steps": [
+            "fix",
+            "fixes"
+          ]
+        }
+      ],
+      "hearts": [
+        "answer"
+      ],
+      "sentences": [
+        "The stars show.",
+        "He fixes the dishes."
+      ]
+    },
+    "100": {
+      "id": "100",
+      "title": "-ER -EST",
+      "concept": "suffixes -er, -est",
+      "unit": "suffixes",
+      "words": [
+        "faster",
+        "fastest",
+        "newer",
+        "newest",
+        "smaller",
+        "smallest"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "slow",
+            "slower",
+            "slowest"
+          ]
+        },
+        {
+          "steps": [
+            "long",
+            "longer",
+            "longest"
+          ]
+        }
+      ],
+      "hearts": [],
+      "sentences": [
+        "It is faster.",
+        "The longest path."
+      ]
+    },
+    "101": {
+      "id": "101",
+      "title": "-LY",
+      "concept": "suffix -ly",
+      "unit": "suffixes",
+      "words": [
+        "badly",
+        "sadly",
+        "slowly",
+        "slightly",
+        "safely"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "quick",
+            "quickly"
+          ]
+        },
+        {
+          "steps": [
+            "light",
+            "lightly"
+          ]
+        },
+        {
+          "steps": [
+            "deep",
+            "deeply"
+          ]
+        }
+      ],
+      "hearts": [
+        "honest",
+        "honor"
+      ],
+      "sentences": [
+        "Walk slowly.",
+        "Speak honestly."
+      ]
+    },
+    "103": {
+      "id": "103",
+      "title": "UN-",
+      "concept": "prefix un-",
+      "unit": "suffixes",
+      "words": [
+        "undo",
+        "untrue",
+        "unlock",
+        "unkind",
+        "unlucky"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "safe",
+            "unsafe"
+          ]
+        },
+        {
+          "steps": [
+            "kind",
+            "unkind"
+          ]
+        },
+        {
+          "steps": [
+            "lock",
+            "unlock"
+          ]
+        }
+      ],
+      "hearts": [
+        "truth",
+        "truly"
+      ],
+      "sentences": [
+        "Unlock the door.",
+        "That is untrue."
+      ]
+    },
+    "107": {
+      "id": "107",
+      "title": "Double -ED -ING",
+      "concept": "double consonant for -ed -ing",
+      "unit": "suffixes",
+      "words": [
+        "hug",
+        "hugged",
+        "hugging",
+        "slip",
+        "slipped",
+        "slipping"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "skip",
+            "skipped",
+            "skipping"
+          ]
+        },
+        {
+          "steps": [
+            "bat",
+            "batted",
+            "batting"
+          ]
+        },
+        {
+          "steps": [
+            "shop",
+            "shopped",
+            "shopping"
+          ]
+        }
+      ],
+      "hearts": [
+        "busy"
+      ],
+      "sentences": [
+        "He skipped.",
+        "She is shopping."
+      ]
+    },
+    "108": {
+      "id": "108",
+      "title": "Double -ER -EST",
+      "concept": "double consonant for -er -est",
+      "unit": "suffixes",
+      "words": [
+        "big",
+        "bigger",
+        "biggest",
+        "hot",
+        "hotter",
+        "hottest"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "flat",
+            "flatter",
+            "flattest"
+          ]
+        },
+        {
+          "steps": [
+            "red",
+            "redder",
+            "reddest"
+          ]
+        },
+        {
+          "steps": [
+            "slim",
+            "slimmer",
+            "slimmest"
+          ]
+        }
+      ],
+      "hearts": [
+        "build",
+        "built"
+      ],
+      "sentences": [
+        "It is bigger.",
+        "The hottest day."
+      ]
+    },
+    "109": {
+      "id": "109",
+      "title": "Drop E",
+      "concept": "drop e spelling change",
+      "unit": "suffixes",
+      "words": [
+        "bake",
+        "baked",
+        "baking",
+        "hope",
+        "hoped",
+        "hoping"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "smile",
+            "smiled",
+            "smiling"
+          ]
+        },
+        {
+          "steps": [
+            "close",
+            "closed",
+            "closing"
+          ]
+        },
+        {
+          "steps": [
+            "cute",
+            "cuter",
+            "cutest"
+          ]
+        },
+        {
+          "steps": [
+            "brave",
+            "braver",
+            "bravest"
+          ]
+        }
+      ],
+      "hearts": [
+        "sure"
+      ],
+      "sentences": [
+        "She is smiling.",
+        "Are you sure?"
+      ]
+    },
+    "110": {
+      "id": "110",
+      "title": "Y to I",
+      "concept": "y to i spelling change",
+      "unit": "suffixes",
+      "words": [
+        "fry",
+        "fries",
+        "fried",
+        "study",
+        "studies",
+        "studied"
+      ],
+      "chains": [
+        {
+          "steps": [
+            "dry",
+            "dries",
+            "dried"
+          ]
+        },
+        {
+          "steps": [
+            "happy",
+            "happier",
+            "happiest"
+          ]
+        },
+        {
+          "steps": [
+            "lady",
+            "ladies"
+          ]
+        },
+        {
+          "steps": [
+            "puppy",
+            "puppies"
+          ]
+        }
+      ],
+      "hearts": [
+        "laugh"
+      ],
+      "sentences": [
+        "The babies make me laugh.",
+        "The puppies are happier."
+      ]
     }
   }
 }

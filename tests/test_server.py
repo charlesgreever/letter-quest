@@ -192,10 +192,10 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(cat["lessons"]["42b"]["words"], ["sun", "bug"])
 
     def test_delete_custom_lesson_removes_only_that_id(self) -> None:
-        self._json("POST", "/api/lessons", {"id": "99", "words": ["cat"]})
-        code, cat = self._json("DELETE", "/api/lessons?id=99")
+        self._json("POST", "/api/lessons", {"id": "99z", "words": ["cat"]})
+        code, cat = self._json("DELETE", "/api/lessons?id=99z")
         self.assertEqual(code, 200)
-        self.assertNotIn("99", cat["lessons"])
+        self.assertNotIn("99z", cat["lessons"])
 
     def test_put_unknown_path_is_not_a_word_save(self) -> None:
         code, _ = self._json("PUT", "/api/nope", {"words": ["sun"]})

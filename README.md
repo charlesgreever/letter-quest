@@ -34,9 +34,9 @@ podman compose up -d --build
 
 ## Lessons
 
-Tap **LESSONS**. The catalog has short-vowel practice sets plus any homework you add.
+Tap **LESSONS**. The catalog has UFLI Foundations First Grade Home Practice sets (lessons 35a–110): word chains, sample words, heart words, and sentences.
 
-To add next week's sheet, fill **ADD A LESSON**:
+To add extra homework, fill **ADD A LESSON**:
 
 - id like `42` or `42b`
 - practice words
@@ -48,7 +48,7 @@ Saved lessons live in `data/lessons.json` and show up on every device.
 
 Writes to `/api/lessons` and `/api/words` are allowed from this LAN (or localhost). Set `LETTER_QUEST_PIN` if the game is reachable from the public internet; then every save must send that pin.
 
-The bundled sets are original practice words for the same *ideas* (short a/i/o/u/e). They are not official UFLI printables. Lesson **39b** is the homework photo you shared.
+The bundled catalog follows UFLI Foundations Home Practice (All First Grade): chains, sample words, and heart words. Those materials are free to use and share with attribution for educational purposes only — not for sale. © University of Florida Literacy Institute.
 
 ## Tests
 
