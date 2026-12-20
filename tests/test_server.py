@@ -2,7 +2,9 @@
 """Public-behavior tests for the Letter Quest server (ENG-04)."""
 from __future__ import annotations
 
+import gzip
 import importlib
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import sys
@@ -153,11 +155,126 @@ class ApiTests(unittest.TestCase):
             with urllib.request.urlopen(req, timeout=4) as resp:
                 return resp.status, json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as err:
-            raw = err.read().decode("utf-8", "replace")
+            with err:
+                raw = err.read().decode("utf-8", "replace")
             try:
                 return err.code, json.loads(raw)
             except json.JSONDecodeError:
                 return err.code, raw
+
+    def test_terrain_matches_world_dimensions_and_region_spawns(self) -> None:
+        _, snapshot = self._json("GET", "/api/world")
+        rules = snapshot["rules"]
+        size = rules["size"]
+        with urllib.request.urlopen(self.base + "/api/terrain", timeout=4) as resp:
+            terrain = gzip.decompress(resp.read())
+        self.assertEqual(len(terrain), size * size * rules["height"])
+        for region in rules["regions"]:
+            pos = region["x"] + size * region["z"]
+            self.assertTrue(terrain[pos + 8 * size * size])
+            self.assertFalse(any(terrain[pos + 9 * size * size::size * size]))
+
+    def test_world_save_survives_server_reload(self) -> None:
+        code, built = self._json("POST", "/api/world", dict(type="build", x=48, y=9, z=34, item=8, revision=0))
+        self.assertEqual(code, 200)
+        self.assertEqual(built["inventory"]["8"], 7)
+        self.assertEqual(list(built["edits"].values()), [8])
+        self.srv = _load_server(Path(self.tmp.name))
+        self.assertEqual(self._json("GET", "/api/world")[1]["world"], built)
+        code, mined = self._json("POST", "/api/world", dict(type="mine", x=48, y=9, z=34, revision=1))
+        self.assertEqual(code, 200)
+        self.assertEqual(mined["edits"], {})
+        self.assertEqual(mined["inventory"]["8"], 8)
+        with urllib.request.urlopen(self.base + "/api/world?since=2", timeout=4) as resp:
+            self.assertEqual(resp.status, 204)
+
+    def test_simultaneous_devices_do_not_duplicate_drops(self) -> None:
+        action = dict(type="mine", x=48, y=8, z=34, revision=0)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: self._json("POST", "/api/world", action), range(2)))
+        self.assertEqual(sorted(code for code, _ in results), [200, 409])
+        self.assertEqual(results[0][1], results[1][1])
+        self.assertEqual(results[0][1]["inventory"]["2"], 9)
+
+    def test_orders_pay_once_and_never_charge_for_missing_materials(self) -> None:
+        revision = 0
+        def submit(kind, expected=200, **fields):
+            nonlocal revision
+            action = dict(type=kind, revision=revision, **fields)
+            code, state = self._json("POST", "/api/world", action)
+            self.assertEqual(code, expected, state)
+            if code == 200:
+                revision = state["revision"]
+            return state
+
+        for y in (9, 10):
+            submit("mine", x=35, y=y, z=40)
+            submit("craft", item=8)
+        submit("deliver", 400, item="bridge")
+        for x in (47, 48, 49):
+            submit("mine", x=x, y=5, z=34)
+        delivered = submit("deliver", item="bridge")
+        self.assertEqual(delivered["coins"], 30)
+        self.assertEqual(delivered["inventory"]["8"], 2)
+        self.assertEqual(delivered["inventory"]["3"], 0)
+        submit("deliver", 400, item="bridge")
+        self.assertEqual(self._json("GET", "/api/world")[1]["world"], delivered)
+
+    def test_earn_trade_craft_upgrade_and_unlock_regions(self) -> None:
+        def act(kind, expected=200, **fields):
+            code, before = self._json("GET", "/api/world")
+            self.assertEqual(code, 200)
+            action = dict(type=kind, revision=before["world"]["revision"], **fields)
+            code, result = self._json("POST", "/api/world", action)
+            self.assertEqual(code, expected, result)
+            if expected != 200:
+                self.assertEqual(self._json("GET", "/api/world")[1], before)
+            return result
+
+        act("mine", 400, x=19, y=8, z=44)
+        act("buy", 400, item=4)
+        act("craft", 400, item=9)
+        act("upgrade", 400, item="pick")
+        act("mine", x=35, y=9, z=40)
+        self.assertEqual(act("craft", item=8)["inventory"]["8"], 11)
+        self.assertEqual(act("sell", item=8)["coins"], 1)
+        act("word", word="map")
+        self.assertEqual(act("buy", item=4)["inventory"]["4"], 1)
+        act("word", word="lamp")
+        act("word", word="cave")
+        self.assertEqual(act("upgrade", item="pick")["gear"], ["pick"])
+        act("upgrade", 400, item="pick")
+        act("mine", x=19, y=8, z=44)
+        act("mine", 400, x=77, y=8, z=44)
+        for word in ["sun", "fun", "run", "ran"]:
+            act("word", word=word)
+        act("mine", x=77, y=8, z=44)
+        self.assertIn("boots", act("upgrade", item="boots")["gear"])
+
+    def test_bad_actions_leave_world_unchanged(self) -> None:
+        before = self._json("GET", "/api/world")
+        for action in [dict(type="word", word=""), dict(type="sell", item=3),
+                       dict(type="mine", x=-1, y=8, z=4), dict(type="mine", x=48, y=0, z=34),
+                       dict(type="build", x=48, y=8, z=34, item=2),
+                       dict(type="build", x=48, y=9, z=34, item=11)]:
+            with self.subTest(action=action):
+                code, _ = self._json("POST", "/api/world", dict(action, revision=0))
+                self.assertEqual(code, 400)
+        self.assertEqual(self._json("GET", "/api/world"), before)
+
+    def test_world_updates_require_configured_pin(self) -> None:
+        self.srv.PIN = "1234"
+        action = dict(type="word", word="cat", revision=0)
+        self.assertEqual(self._json("POST", "/api/world", action)[0], 403)
+        self.assertEqual(self._json("POST", "/api/world", action, pin="1234")[0], 200)
+
+    def test_broken_world_is_never_silently_replaced(self) -> None:
+        path = Path(self.tmp.name) / "world.json"
+        for contents in ["{bad", "{}", "[]"]:
+            path.write_text(contents)
+            self.assertEqual(self._json("GET", "/api/world")[0], 500)
+            self.assertEqual(self._json("POST", "/api/world", dict(type="word", word="hi", revision=0))[0], 500)
+            self.assertEqual(path.read_text(), contents)
 
     def test_health_reports_tts_flag(self) -> None:
         code, body = self._json("GET", "/api/health")

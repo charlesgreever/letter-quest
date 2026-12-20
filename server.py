@@ -14,6 +14,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import adventure
+import multiplayer
+import terrain
+
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
 DATA = Path(os.environ.get("DATA_DIR", ROOT / "data"))
@@ -37,6 +41,8 @@ VOICES = {
     "david": {"id": "david", "label": "David", "espeak": "en-us+David"},
 }
 VOICE_ORDER = ["teacher", "annie", "alicia", "andrea", "andy", "david"]
+SAVE_LOCK = threading.Lock()
+ROOM = multiplayer.Room()
 
 
 def resolve_voice(name: str | None) -> str:
@@ -137,8 +143,9 @@ def load_words() -> list[str]:
 def save_words(words: list[str]) -> None:
     DATA.mkdir(parents=True, exist_ok=True)
     payload = json.dumps({"words": words}, indent=2) + "\n"
-    WORDS_JSON.write_text(payload, encoding="utf-8")
-    WORDS_TXT.write_text(("\n".join(words) + "\n") if words else "", encoding="utf-8")
+    with SAVE_LOCK:
+        adventure.atomic_write(WORDS_TXT, ("\n".join(words) + "\n") if words else "")
+        adventure.atomic_write(WORDS_JSON, payload)
 
 
 def _empty_catalog() -> dict:
@@ -175,11 +182,13 @@ def load_overlay() -> dict:
 
 def save_overlay(lessons: dict) -> None:
     DATA.mkdir(parents=True, exist_ok=True)
-    LESSONS_OVERLAY.write_text(json.dumps({"lessons": lessons}, indent=2) + "\n", encoding="utf-8")
+    adventure.atomic_write(LESSONS_OVERLAY, json.dumps({"lessons": lessons}, indent=2) + "\n")
 
 
 def normalize_lesson(raw: object) -> dict | None:
     if not isinstance(raw, dict):
+        return None
+    if any(not isinstance(raw.get(key, []), list) for key in ("words", "hearts", "chains", "sentences")):
         return None
     lid = re.sub(r"[^A-Za-z0-9._-]", "", str(raw.get("id") or "").strip())
     if not lid:
@@ -194,7 +203,7 @@ def normalize_lesson(raw: object) -> dict | None:
     chains = []
     for ch in raw.get("chains") or []:
         steps = []
-        if isinstance(ch, dict):
+        if isinstance(ch, dict) and isinstance(ch.get("steps"), list):
             steps = [str(x).lower() for x in (ch.get("steps") or [])]
         elif isinstance(ch, list):
             steps = [str(x).lower() for x in ch]
@@ -240,10 +249,13 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, fmt: str, *args) -> None:
         print(f"{self.client_address[0]} {fmt % args}", flush=True)
 
+    def log_request(self, code="-", size="-") -> None:
+        if self.path != "/api/live" or code not in (200, 204):
+            super().log_request(code, size)
+
     def end_headers(self) -> None:
         if urlparse(self.path).path.startswith("/api/"):
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Access-Control-Allow-Origin", "*")
         super().end_headers()
 
     def _json(self, code: int, obj: object) -> None:
@@ -251,23 +263,17 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
 
     def do_OPTIONS(self) -> None:
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET,PUT,POST,DELETE,OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Letter-Quest-Pin")
         self.end_headers()
 
     def _allow_write(self) -> bool:
         provided = self.headers.get("X-Letter-Quest-Pin")
-        if not provided:
-            qs = parse_qs(urlparse(self.path).query)
-            provided = (qs.get("pin") or [None])[0]
         if can_write(self.client_address[0], pin=PIN, provided=provided):
             return True
         self._json(403, {"ok": False, "error": "not allowed"})
@@ -278,13 +284,36 @@ class Handler(SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = 0
-        if length > BODY_LIMIT:
+        if length < 0 or length > BODY_LIMIT:
             self._json(413, {"ok": False, "error": "too large"})
             return None
         return self.rfile.read(length).decode("utf-8", "replace")
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
+        if path == "/api/terrain":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(terrain.COMPRESSED)))
+            self.end_headers()
+            self.wfile.write(terrain.COMPRESSED)
+            return
+        if path == "/api/world":
+            try:
+                state = adventure.load(DATA / "world.json")
+            except (OSError, ValueError, TypeError):
+                self._json(500, {"error": "Cannot read world.json. Check the save on the server."})
+                return
+            since = parse_qs(urlparse(self.path).query).get("since", [None])[0]
+            if since == str(state["revision"]):
+                self.send_response(204)
+                self.end_headers()
+            elif since is None:
+                self._json(200, {"world": state, "rules": adventure.RULES, "pin": bool(PIN)})
+            else:
+                self._json(200, state)
+            return
         try:
             if path == "/api/health":
                 self._json(
@@ -320,8 +349,6 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "audio/wav")
             self.send_header("Content-Length", str(len(wav)))
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(wav)
             return
@@ -341,6 +368,33 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
+        if path == "/api/live":
+            if self._allow_write():
+                self._live()
+            return
+        if path == "/api/world":
+            if not self._allow_write():
+                return
+            raw = self._read_body()
+            if raw is None:
+                return
+            try:
+                action = json.loads(raw)
+            except json.JSONDecodeError:
+                self._json(400, {"error": "Invalid action."})
+                return
+            try:
+                code, state = adventure.perform(DATA / "world.json", action)
+            except adventure.ActionError as exc:
+                self._json(400, {"error": str(exc)})
+                return
+            except (OSError, ValueError, TypeError):
+                self._json(500, {"error": "Cannot update world.json. Check the save on the server."})
+                return
+            if code == 200:
+                ROOM.world_changed(state["revision"])
+            self._json(code, state)
+            return
         if path == "/api/lessons":
             if self._allow_write():
                 self._write_lesson()
@@ -351,6 +405,60 @@ class Handler(SimpleHTTPRequestHandler):
             return
         self.send_error(404)
 
+    def _live(self) -> None:
+        raw = self._read_body()
+        if raw is None:
+            return
+        try:
+            data = json.loads(raw)
+            if not isinstance(data, dict) or self.headers.get_content_type() != "application/json":
+                raise ValueError("Expected a JSON object.")
+            kind = data.get("type")
+            if kind == "join":
+                token, number = ROOM.join(data)
+            elif isinstance(data.get("token"), str) and kind in ("move", "leave"):
+                if kind == "leave":
+                    ROOM.leave(data["token"])
+                elif not ROOM.move(data):
+                    self._json(410, {"error": "Player has left."})
+                    return
+                self.send_response(204)
+                self.end_headers()
+                return
+            else:
+                raise ValueError("Unknown player action.")
+        except multiplayer.RoomFull:
+            self._json(409, {"error": "All eight players are here. Waiting for space…"})
+            return
+        except ValueError as exc:
+            self._json(400, {"error": str(exc)})
+            return
+        self._stream_players(ROOM, token, number)
+
+    def _stream_players(self, room, token, number):
+        # One authenticated, newline-delimited stream per player on the normal game port.
+        self.close_connection = True
+        try:
+            self.connection.settimeout(6)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Connection", "close")
+            self.send_header("X-Accel-Buffering", "no")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            version = None
+            while packet := room.snapshot(token, version):
+                if version is None:
+                    packet.update(token=token, you=number)
+                version = packet["version"]
+                self.wfile.write((json.dumps(packet, separators=(",", ":")) + "\n").encode())
+                self.wfile.flush()
+        except (ConnectionError, TimeoutError):
+            # A closing tab can drop the stream before its leave request arrives.
+            return
+        finally:
+            room.leave(token)
+
     def do_DELETE(self) -> None:
         path = urlparse(self.path).path
         if not self._allow_write():
@@ -359,10 +467,11 @@ class Handler(SimpleHTTPRequestHandler):
             qs = parse_qs(urlparse(self.path).query)
             lid = re.sub(r"[^A-Za-z0-9._-]", "", (qs.get("id") or [""])[0])
             try:
-                overlay = load_overlay()
-                if lid and lid in overlay:
-                    del overlay[lid]
-                    save_overlay(overlay)
+                with SAVE_LOCK:
+                    overlay = load_overlay()
+                    if lid and lid in overlay:
+                        del overlay[lid]
+                        save_overlay(overlay)
                 self._json(200, load_catalog())
             except DataError as exc:
                 self._json(500, {"ok": False, "error": str(exc)})
@@ -387,9 +496,10 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(400, {"ok": False, "error": "need an id and some words or a chain"})
             return
         try:
-            overlay = load_overlay()
-            overlay[lesson["id"]] = lesson
-            save_overlay(overlay)
+            with SAVE_LOCK:
+                overlay = load_overlay()
+                overlay[lesson["id"]] = lesson
+                save_overlay(overlay)
             self._json(200, {"ok": True, "lesson": lesson, "catalog": load_catalog()})
         except DataError as exc:
             self._json(500, {"ok": False, "error": str(exc)})

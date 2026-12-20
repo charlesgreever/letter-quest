@@ -1,2 +1,1 @@
-# Persisted spelling lists live here (words.json / words.txt).
-# This file keeps the folder in git; the lists themselves are ignored.
+# Shared world, spelling lists and custom lessons are stored here and ignored by Git.

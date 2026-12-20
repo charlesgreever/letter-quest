@@ -1,104 +1,92 @@
 # Letter Quest
 
-A 3D word-hunting game for a 1st grader. Walk an island, mine glowing letter blocks, spell the word.
+Letter Quest is a spelling adventure for early readers. Explore a 96 × 96 block island, collect glowing letters, build with mined materials and fill orders for the village. The Python server keeps one shared world for the household. The game runs in a browser with WebGL and uses a locally bundled Babylon.js engine.
 
-Code review uses [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md). Cite rules by id (`ENG-04`).
+## Play on your home network
 
-This folder is a small web server you run as a container. Open it on a laptop, tablet, or phone on your home network.
-
-## Run it
-
-You need [Podman](https://podman.io/) (Fedora has it) or [Docker](https://docs.docker.com/get-docker/).
-
-```bash
-cd letter-quest
-chmod +x run.sh
-./run.sh
-```
-
-Then open **http://localhost:8080**
-
-Stop it:
-
-```bash
-podman stop letter-quest    # or: docker stop letter-quest
-```
-
-### Or use Compose
+Run one of these from the project folder.
 
 ```bash
 docker compose up -d --build
-# or
-podman compose up -d --build
 ```
-
-## Lessons
-
-Tap **LESSONS**. The catalog has UFLI Foundations First Grade Home Practice sets (lessons 35a–110): word chains, sample words, heart words, and sentences.
-
-To add extra homework, fill **ADD A LESSON**:
-
-- id like `42` or `42b`
-- practice words
-- word chains (`glum > plum > plug`)
-- heart words
-- sentences
-
-Saved lessons live in `data/lessons.json` and show up on every device.
-
-Writes to `/api/lessons` and `/api/words` are allowed from this LAN (or localhost). Set `LETTER_QUEST_PIN` if the game is reachable from the public internet; then every save must send that pin.
-
-The bundled catalog follows UFLI Foundations Home Practice (All First Grade): chains, sample words, and heart words. Those materials are free to use and share with attribution for educational purposes only — not for sale. © University of Florida Literacy Institute.
-
-## Tests
 
 ```bash
-python3 -m unittest tests.test_server -v
+./run.sh
 ```
 
-## Load spelling words
+The script uses Podman when installed and otherwise uses Docker. Open [the game on this computer](http://localhost:8080). On a phone or tablet on the same network, open the host computer's LAN address on port 8080, for example `http://192.168.1.25:8080`. Stop Compose with `docker compose down`. For the script, use `podman stop letter-quest` or `docker stop letter-quest`.
 
-In the game: **LOAD WORDS** (title screen) or **WORDS** (top right).
-
-The list is saved two ways:
-
-- In the browser (so it still works if the API is down)
-- On the server in `data/words.json` (shared by every device that opens the game)
-
-You can also drop a plain text file at `data/words.txt` (one word per line) and refresh.
-
-## Other devices
-
-Find this computer's IP, then open `http://THAT-IP:8080` on a tablet.
-
-```bash
-hostname -I | awk '{print $1}'
-```
-
-If the firewall blocks it:
-
-```bash
-sudo firewall-cmd --add-port=8080/tcp
-```
-
-## Without a container
+To run without a container, use Python 3.10 or newer.
 
 ```bash
 python3 server.py
 ```
 
-Serves on port 8080. Set `PORT` or `DATA_DIR` if you want.
+The server defaults to all interfaces on port 8080. Set `HOST=127.0.0.1` to play on just this computer. `PORT` changes the port and `DATA_DIR` changes the save directory. The container includes eSpeak NG. Without it, the game tries the browser's English voice.
 
-## Layout
+## First adventure
 
-```
-letter-quest/
-  public/index.html     game
-  public/vendor/        offline Three.js
-  server.py             static files + /api/words
-  Dockerfile
-  compose.yaml
-  run.sh
-  public/catalog.json   bundled lesson catalog
-  data/                 word lists + added lessons (volume)
-```
+1. Press **Play**. The sign shows a word. Follow the arrow to a gold letter and press **Mine** when the letter is in reach. Use the light bulb for a hint or the speaker to hear the word again.
+2. Collect all the letters, swap a letter in a word chain, or find the pink heart. Each completed word earns six shared coins. Read the sentences together.
+3. Look down at an outlined block and mine it. Pick a material from the bottom bar or equip it in **Bag**. Press **Build** to put it against the outlined block. In range of a letter, **Mine** collects that letter first.
+4. Open **Bag** or **Shop** to craft supplies, buy and sell blocks, and fill village orders. For example, one log makes three planks. Deliver 12 planks and three stone for a 30-coin reward. Each order pays once per world.
+5. Tap the region name to travel. You can always return to Willow Vale if you dig too deep.
+
+| Shared words | Unlock | What it does |
+| --- | --- | --- |
+| 2 | Long pick, 12 coins | Reach two blocks farther |
+| 3 | Amber Woods, west | Mine amber and craft lanterns |
+| 5 | Trail boots, 22 coins | Walk faster and jump higher |
+| 7 | Frost Peaks, east | Mine crystal and craft blue tiles |
+
+| Action | Keyboard or mouse | Touch |
+| --- | --- | --- |
+| Walk | WASD or arrows | Left stick |
+| Look | Drag the scene | Drag the scene |
+| Switch view | V | Eye button |
+| Mine | E or F | Mine |
+| Build | Q or R | Build |
+| Jump | Space | Up arrow |
+| Select a material | 1–5 | Bottom bar |
+| Bag and crafting | B | Bag |
+| Travel | M | Region name |
+| Players | P | Online count |
+| Wave | H | Players → Wave |
+
+## Play together
+
+Open the same server address on each device and press **Play**. Up to eight players can join the island. Look for a colored outfit and nickname over each teammate. Open **Players** to set your own nickname, wave or tap **Meet** to travel beside a friend. Return to the title screen to leave.
+
+Everyone can mine and build together. Each reader has their own lesson and letter hunt, and every completed word counts toward the same rewards and unlocks. The island updates as you play. A lost connection automatically retries. Avatars disappear after a disconnect or about 15 seconds without a check-in.
+
+## Shared saves
+
+The server saves the island's block changes, inventory, equipment, coins, completed orders and word count in `data/world.json`. Changes appear on other active devices within a few seconds. If two changes conflict, the server keeps the first one and the second device refreshes. Retry that action on the updated island.
+
+A new session starts at the village. The browser remembers the nickname, lesson choice, best score and sound preferences. Player positions live in server memory for the session.
+
+Keep the `data` volume when rebuilding. To back up, stop the server and copy that directory. To start fresh while keeping lessons, move `world.json` to a backup location with the server stopped. Run a single server process per save directory.
+
+This game is for a trusted home network. Without a PIN, the server allows joining and saving from localhost and private IPv4 addresses. To require a family PIN, set the `LETTER_QUEST_PIN` environment variable before starting the server or container. The browser prompts for the PIN and sends it in the `X-Letter-Quest-Pin` header. The PIN gates multiplayer and writes. World and lesson reads remain open. Keep the service off the public internet. The server trusts browsers to report completed spelling activities.
+
+## Lessons
+
+Use **Lessons** on the title screen or tap the word during play. Pick a lesson, save a shared practice list or add homework. Custom lessons take an ID such as `42b`, practice words, one word chain per line (`glum > plum > plug`), heart words and sentences. Use a new ID to keep existing lessons visible. A custom entry with a matching ID overrides the bundled lesson.
+
+The server stores added lessons in `data/lessons.json` and spelling lists in `data/words.json` and `data/words.txt`. JSON takes priority if both lists exist. Word lists use 2–12 English letters per word. If the list cannot be saved, **Practice here** lets you play with it on that device.
+
+The 75 bundled sets follow UFLI Foundations Home Practice (All First Grade), covering lessons from 35a through 110. Those materials are free to use and share with attribution for educational purposes only — not for sale. © University of Florida Literacy Institute.
+
+## Development
+
+The game and Python tests require no package installation. Run the server tests with `python3 -m unittest discover -s tests`. With Node.js 20+ installed, `npm test` runs both the gameplay and server suites. The server tests use temporary data directories and local sockets.
+
+- `terrain.py` generates the base island. Block IDs and coordinates are persistent save data.
+- `adventure.py` handles inventory, trade, upgrades, rewards and world edits.
+- `server.py` serves the game, lessons, speech and world APIs.
+- `multiplayer.py` and `public/live.js` exchange live player updates over the game port. If you use a reverse proxy, disable response buffering for `/api/live`.
+- `public/island.js` renders exposed faces in 16 × 16 chunks. Edits rebuild only affected chunks.
+- `public/game.js` coordinates play and server synchronization. Movement, controls, quests, sound and menus are separate modules.
+- `public/vendor/` contains the engine, local fonts and licenses. To rebuild these assets after dependency changes, run `npm ci` and `npm run vendor`.
+
+Code review uses [ENGINEERING_STANDARDS.md](ENGINEERING_STANDARDS.md). Cite applicable rules by ID, for example `ENG-04`.

@@ -1,0 +1,3 @@
+# Keep the generated engine bundle out of text diffs and preserve the source build recipe.
+public/vendor/babylon.js -diff linguist-generated=true
+public/vendor/*.md text eol=lf

@@ -1,0 +1,369 @@
+import { block, icon } from './icons.js';
+import { words, chains } from './quests.js';
+import { outfits } from './island.js';
+import { regionAt } from './movement.js';
+
+const $ = (s) => document.querySelector(s);
+const panel = $('#panel'),
+  body = $('#contents'),
+  nav = $('nav');
+const labels = {
+  bag: 'Bag',
+  craft: 'Craft',
+  market: 'Shop',
+  orders: 'Orders',
+  gear: 'Upgrades',
+  lessons: 'Lessons',
+  map: 'World map',
+  guide: 'How to play',
+  players: 'Players',
+};
+const tabs = ['bag', 'craft', 'market', 'orders', 'gear'];
+
+function action(name, fn, disabled = false) {
+  const b = document.createElement('button');
+  b.innerHTML = name;
+  b.disabled = disabled;
+  b.onclick = fn;
+  return b;
+}
+function line(image, title, text, ...buttons) {
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.innerHTML = image + '<div><h3>' + title + '</h3><small>' + text + '</small></div>';
+  el.append(...buttons);
+  body.append(el);
+}
+function status(text) {
+  $('#status').textContent = text;
+}
+
+export function panels(game) {
+  let current = '';
+  const { rules } = game;
+  const name = (i) => rules.materials[i][0],
+    tile = (i) => block(rules.materials[i][1]);
+  function controls() {
+    const { state: s } = game;
+    const amount = (n) => s.inventory[n] || 0;
+    function trade(type, item) {
+      return async () => {
+        try {
+          const ok = await game.change({ type, item });
+          if (ok && panel.open)
+            status(
+              type === 'craft'
+                ? 'Crafted ' + name(item).toLowerCase() + ' and added it to the bag.'
+                : 'Saved • ' + s.coins + ' coins → ' + game.state.coins + ' coins',
+            );
+        } catch (e) {
+          status(e.message);
+        }
+      };
+    }
+    const coins = (n) => icon('coin') + n;
+    if (tabs.includes(current))
+      $('#panel h2').textContent = labels[current] + ' · ' + s.coins + ' coins';
+    if (current === 'bag') {
+      body.innerHTML = '<p>Choose a block to build with. Mine more or trade at the shop.</p>';
+      for (const [key, n] of Object.entries(s.inventory))
+        if (n > 0) {
+          const id = Number(key);
+          line(
+            tile(id),
+            name(id) + ' × ' + n,
+            game.selected === id ? 'Equipped' : 'Building block',
+            action('Equip', () => {
+              game.equip(id);
+              panel.close();
+            }),
+          );
+        }
+      if (!Object.values(s.inventory).some(Boolean))
+        body.append('Bag empty. Mine a block to collect it!');
+    } else if (current === 'craft') {
+      body.innerHTML = '<p>Use materials from the shared bag.</p>';
+      for (const r of rules.crafts) {
+        const needs = Object.entries(r.needs);
+        line(
+          tile(r.item),
+          name(r.item) + ' × ' + r.count,
+          needs.map(([id, n]) => name(id) + ' ' + amount(id) + '/' + n).join(' · '),
+          action(
+            'Craft',
+            trade('craft', r.item),
+            needs.some(([id, n]) => amount(id) < n),
+          ),
+        );
+      }
+    } else if (current === 'market') {
+      body.innerHTML = '<p>Mine and sell blocks, or earn ' + rules.reward + ' coins for each word.</p>';
+      for (const [key, price] of Object.entries(rules.prices)) {
+        const id = Number(key),
+          cost = price * 2 + 1;
+        const required = rules.marketUnlocks[id] || 0;
+        const locked = s.words < required;
+        line(
+          tile(id),
+          name(id),
+          amount(id) + ' in bag' + (locked ? ' · Buy at ' + required + ' words' : ''),
+          action('Sell ' + coins(price), trade('sell', id), !amount(id)),
+          action('Buy ' + coins(cost), trade('buy', id), locked || s.coins < cost),
+        );
+      }
+    } else if (current === 'orders') {
+      body.innerHTML = '<p>Fill each village order once. Everyone can help gather supplies.</p>';
+      for (const [id, order] of Object.entries(rules.orders)) {
+        const done = s.delivered.includes(id),
+          locked = s.words < order.words;
+        const needs = Object.entries(order.needs);
+        const available = needs.every(([block, n]) => amount(block) >= n);
+        const progress = needs
+          .map(([block, n]) => name(block) + ' ' + amount(block) + '/' + n)
+          .join(' · ');
+        line(
+          tile(needs[0][0]),
+          order.name,
+          done ? 'Thank you!' : locked ? 'Opens at ' + order.words + ' words' : progress,
+          action(
+            done ? 'Delivered' : 'Deliver +' + coins(order.reward),
+            trade('deliver', id),
+            done || locked || !available,
+          ),
+        );
+      }
+    } else if (current === 'gear') {
+      body.innerHTML = '<p>Spell words to unlock gear for everyone on the island.</p>';
+      for (const [id, g] of Object.entries(rules.gear)) {
+        const owned = s.gear.includes(id),
+          locked = s.words < g.words;
+        line(
+          icon(id),
+          g.name,
+          g.description + ' · ' + Math.min(g.words, s.words) + '/' + g.words + ' words',
+          action(
+            owned ? 'Owned' : locked ? 'Locked' : 'Buy ' + coins(g.price),
+            trade('upgrade', id),
+            owned || locked || s.coins < g.price,
+          ),
+        );
+      }
+    } else if (current === 'map') {
+      body.innerHTML =
+        '<p>Travel to a region or return to the village. Everyone’s words count toward new destinations.</p>';
+      rules.regions.forEach((r, i) => {
+        const locked = r.words > s.words;
+        line(
+          tile([1, 13, 12][i]),
+          r.name,
+          ['Village, meadow and mine', 'Maples and amber ore', 'Snow and crystal caves'][i],
+          action(
+            locked ? s.words + ' / ' + r.words + ' words' : 'Travel',
+            () => {
+              game.travel(r);
+              panel.close();
+            },
+            locked,
+          ),
+        );
+      });
+    }
+  }
+  function roster() {
+    const { me, players, status: connection } = game.live;
+    const list = $('#roster');
+    if (!list) return;
+    list.replaceChildren();
+    if (!me) {
+      list.textContent = connection;
+      if (connection === 'Access denied' && game.pin) list.append(action('Enter PIN', game.retryPin));
+      return;
+    }
+    for (const p of players) {
+      const self = p.id === me.id;
+      const item = document.createElement('div');
+      item.className = 'item';
+      const badge = document.createElement('span');
+      badge.className = 'player-color';
+      badge.style.background = '#' + outfits[p.slot][0];
+      badge.style.borderTopColor = '#' + outfits[p.slot][1];
+      const detail = document.createElement('div');
+      const title = document.createElement('h3');
+      title.textContent = p.name + (self ? ' (you)' : '');
+      const location = document.createElement('small');
+      location.textContent = regionAt(rules.regions, p.x).name;
+      detail.append(title, location);
+      const button = self
+        ? action('Wave', () => {
+            panel.close();
+            game.live.wave();
+          })
+        : action('Meet', () => {
+            panel.close();
+            game.live.meet(p.id);
+          });
+      item.append(badge, detail, button);
+      list.append(item);
+    }
+    if (players.length === 1) list.append('Open this game on another device and press Play to join.');
+  }
+  function playersPanel() {
+    body.innerHTML =
+      '<div id="roster"></div><form id="nickname"><label>Your nickname<input maxlength="16" autocomplete="off" placeholder="Use my island name"></label><button>Save name</button></form>';
+    const input = $('#nickname input');
+    input.value = localStorage.getItem('lq_nickname') || '';
+    $('#nickname').onsubmit = (event) => {
+      event.preventDefault();
+      const value = input.value.trim();
+      if (!/^[\p{L}\p{N} -]*$/u.test(value)) {
+        status('Use letters, numbers, spaces or dashes.');
+        return;
+      }
+      game.live.rename(value);
+      status('Nickname saved on this device.');
+    };
+    roster();
+  }
+  function guide() {
+    body.innerHTML =
+      '<p>Walk with the stick, arrow keys or WASD. Drag to look around. Tap the eye or press V to switch views. Press Space to jump.</p>' +
+      '<p>Follow the arrow to a gold letter. Get close and tap Mine (E or F). Find every letter to win coins. The light bulb points out the next one.</p>' +
+      '<p>Mine outlined blocks to fill the bag. Choose a block and tap Build (Q or R) to put it against the outlined face. Look down to build at your feet.</p>' +
+      '<p>Open your bag (B) to craft supplies and fill village orders. Tap the region name (M) to travel. Your island, bag, upgrades and coins are shared with everyone on this server.</p>' +
+      '<p>Open Players (P) to choose a nickname, meet a friend or wave (H). You can each practice a different word.</p>' +
+      '<p id="stats"></p><label>Reading voice<select id="voice"></select></label>';
+    $('#stats').textContent =
+      'Score ' + game.score + ' · Best ' + game.best + ' · ' + game.state.words + ' words on the island';
+    const v = $('#voice');
+    game.voices.forEach(({ id, label }) => v.add(new Option(label, id, false, game.voice === id)));
+    v.onchange = () => game.setVoice(v.value);
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.append(
+      action(game.muted ? 'Sound off' : 'Sound on', () => {
+        game.toggleSound();
+        guide();
+      }),
+      action('Lessons', () => open('lessons')),
+      action('Back to title', () => {
+        panel.close();
+        game.title();
+      }),
+    );
+    body.append(row);
+  }
+  function lessons() {
+    body.replaceChildren($('#lessons').content.cloneNode(true));
+    const select = $('#catalog'),
+      data = game.catalog;
+    function list() {
+      select.replaceChildren();
+      const ids = Object.keys(data.lessons).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+      for (const id of ids) {
+        select.add(new Option(id + ' • ' + data.lessons[id].title, id, false, id === game.lesson));
+      }
+      preview();
+    }
+    function preview() {
+      const l = data.lessons[select.value];
+      $('#preview').textContent = l
+        ? [l.concept, l.words.slice(0, 5).join(', ')].filter(Boolean).join(' · ')
+        : 'Lesson catalog unavailable';
+      $('#useLesson').disabled = !l;
+    }
+    list();
+    select.onchange = preview;
+    $('#useLesson').onclick = () => {
+      panel.close();
+      game.choose(select.value, []);
+    };
+    $('#wordsBox').value = game.custom.join('\n');
+    async function setWords(list) {
+      try {
+        await game.write('/api/words', 'PUT', { words: list });
+        panel.close();
+        game.choose('', list);
+      } catch (e) {
+        status('Shared list not saved. ' + e.message);
+        if (list.length)
+          $('#status').append(
+            action('Practice here', () => {
+              panel.close();
+              game.choose('', list);
+            }),
+          );
+      }
+    }
+    $('#useWords').onclick = () => {
+      const list = words($('#wordsBox').value);
+      if (!list.length) {
+        status('Enter words with 2 to 12 letters.');
+        return;
+      }
+      setWords(list);
+    };
+    $('#clearWords').onclick = () => setWords([]);
+    $('#addLesson').onsubmit = async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const l = Object.fromEntries(new FormData(form));
+      l.words = words(l.words);
+      l.hearts = words(l.hearts);
+      l.chains = chains(l.chains);
+      l.sentences = l.sentences
+        .split(/\n/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+      try {
+        const saved = await game.write('/api/lessons', 'POST', l);
+        Object.assign(data, saved.catalog);
+        list();
+        select.value = saved.lesson.id;
+        preview();
+        form.reset();
+        form.parentElement.open = false;
+        status('Lesson ' + saved.lesson.id + ' saved. Press Play lesson to start.');
+        body.scrollTop = 0;
+      } catch (err) {
+        status(err.message);
+      }
+    };
+  }
+  function open(tab) {
+    current = tab;
+    game.pauseControls();
+    status('');
+    $('#panel h2').textContent = labels[tab];
+    nav.replaceChildren();
+    if (tabs.includes(tab))
+      for (const key of tabs) {
+        const b = action(labels[key], () => open(key));
+        if (key === tab) b.className = 'on';
+        nav.append(b);
+      }
+    if (tab === 'guide') guide();
+    else if (tab === 'players') playersPanel();
+    else if (tab === 'lessons') lessons();
+    else controls();
+    if (!panel.open) panel.showModal();
+    body.scrollTop = 0;
+  }
+  $('#close').onclick = () => panel.close();
+  panel.addEventListener('click', (e) => {
+    if (e.target === panel) panel.close();
+  });
+  for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => open(b.dataset.open);
+  return {
+    open,
+    playersChanged() {
+      if (panel.open && current === 'players') roster();
+    },
+    refresh() {
+      if (panel.open && (tabs.includes(current) || current === 'map')) {
+        const y = body.scrollTop;
+        controls();
+        body.scrollTop = y;
+      }
+    },
+  };
+}

@@ -10,5 +10,5 @@ services:
     environment:
       PORT: "8080"
       DATA_DIR: /data
-      # LETTER_QUEST_PIN: "change-me"
+      LETTER_QUEST_PIN: ${LETTER_QUEST_PIN:-}
     restart: unless-stopped

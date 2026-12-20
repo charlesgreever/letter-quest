@@ -24,6 +24,7 @@ $ENGINE run -d --name letter-quest \
   -p 8080:8080 \
   -e PORT=8080 \
   -e DATA_DIR=/data \
+  -e LETTER_QUEST_PIN \
   -v "$PWD/data:/data:Z" \
   letter-quest:latest
 

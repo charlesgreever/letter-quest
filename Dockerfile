@@ -2,7 +2,7 @@ FROM python:3.12-alpine
 
 WORKDIR /app
 
-COPY server.py /app/server.py
+COPY server.py terrain.py adventure.py multiplayer.py /app/
 COPY public /app/public
 
 RUN apk add --no-cache espeak-ng \
