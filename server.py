@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, urlparse
 
 import adventure
 import multiplayer
+import phonics
 import profiles
 import reading
 import terrain
@@ -389,16 +390,35 @@ class Handler(SimpleHTTPRequestHandler):
         except DataError as exc:
             self._json(500, {"ok": False, "error": str(exc)})
             return
-        if path == "/api/say":
+        if path in ("/api/say", "/api/phonics"):
             qs = parse_qs(urlparse(self.path).query)
-            raw = (qs.get("t") or qs.get("text") or [""])[0]
             voice = (qs.get("v") or qs.get("voice") or [""])[0]
-            wav = speak_wav(raw, voice)
+            cues = None
+            if path == "/api/phonics":
+                word = qs.get("word", [""])[0].lower()
+                slot = qs.get("index", ["-1"])[0]
+                finish = qs.get("finish", ["0"])[0]
+                if (not WORD_RE.fullmatch(word) or finish not in ("0", "1")
+                        or not re.fullmatch(r"-1|[0-9]{1,2}", slot)
+                        or int(slot) >= len(word) or (slot == "-1" and finish != "1")):
+                    self._json(400, {"error": "Choose a letter or a whole word."})
+                    return
+                try:
+                    wav, cues = phonics.render(word, int(slot), finish == "1",
+                                              voice if voice in VOICES or voice == "clear" else "teacher",
+                                              speak_wav)
+                except (ValueError, OSError):
+                    wav = None
+            else:
+                raw = (qs.get("t") or qs.get("text") or [""])[0]
+                wav = speak_wav(raw, voice)
             if not wav:
                 self.send_error(503, "tts unavailable")
                 return
             self.send_response(200)
             self.send_header("Content-Type", "audio/wav")
+            if cues:
+                self.send_header("X-Phonics", json.dumps(cues, separators=(",", ":")))
             self.send_header("Content-Length", str(len(wav)))
             self.end_headers()
             self.wfile.write(wav)

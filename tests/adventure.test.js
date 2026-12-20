@@ -1,11 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { quests, spell, words, chains, hunt, readingPrompt } from '../public/quests.js';
+import { quests, spell, words, chains, hunt, readingPrompt, remainingTiles } from '../public/quests.js';
 import { plantingSite } from '../public/farm.js';
 import { step, aim, landing, letterSites } from '../public/movement.js';
 
 const catalog = JSON.parse(fs.readFileSync(new URL('../public/catalog.json', import.meta.url)));
+
+test('out-of-order pickups and repeated letters keep their sound positions', () => {
+  const q = spell('sees');
+  q.remaining.splice(1, 1);
+  assert.deepEqual(remainingTiles(q), [0, 2, 3]);
+  q.remaining.shift();
+  assert.deepEqual(remainingTiles(q), [2, 3]);
+  const swap = spell('pop', 'pot');
+  assert.deepEqual(remainingTiles(swap), [2]);
+  swap.remaining.pop();
+  assert.deepEqual(remainingTiles(swap), []);
+});
 
 test('the reader separates cues and words and repeats whole words on demand', () => {
   assert.equal(readingPrompt(spell('sheep')), 'Spell the word. Sheep.');

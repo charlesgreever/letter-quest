@@ -275,7 +275,7 @@ export function panels(game) {
   }
   function guide() {
     body.innerHTML =
-      '<p>Tap the speaker to hear the whole word twice or listen to a sentence again.</p>' +
+      '<p>Collect a letter to hear its name and sound. Watch the gold letters as the sounds blend into the word. Tap the speaker to replay the blend, word or sentence.</p>' +
       '<div class="reader"><label>Reading voice<select id="voice"></select></label>' +
       '<label>Reading speed<select id="speed"><option value="normal">Normal</option><option value="slow">Slow</option></select></label></div>' +
       '<div class="row" id="soundSettings"><button id="previewVoice">Preview voice</button></div>' +

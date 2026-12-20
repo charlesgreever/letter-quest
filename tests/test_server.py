@@ -400,6 +400,24 @@ class ApiTests(unittest.TestCase):
         self.assertIn("teacher", ids)
         self.assertIn("annie", ids)
 
+    def test_phonics_validates_pickup_and_returns_audio_with_tile_ranges(self):
+        for query in ("word=cat&index=3", "word=c%40t&index=0", "word=cat&index=-1",
+                      "word=cat&index=bad", "word=cat&index=0&finish=maybe", "word=catastrophist&index=1"):
+            code, _ = self._json("GET", "/api/phonics?" + query)
+            self.assertEqual(code, 400, query)
+        from unittest.mock import patch
+        speech = (ROOT / "phonics_data" / "M.wav").read_bytes()
+        with patch.object(self.srv, 'speak_wav', return_value=speech):
+            with urllib.request.urlopen(self.base + "/api/phonics?word=Sheep&index=3&finish=1&v=clear") as r:
+                self.assertEqual(r.headers['Content-Type'], 'audio/wav')
+                self.assertEqual(r.read()[:4], b'RIFF')
+                cues = json.loads(r.headers['X-Phonics'])
+                self.assertEqual([c[1:] for c in cues], [
+                    [3, 4, 'name'], [2, 4, 'team'], [2, 4, 'sound'],
+                    [0, 2, 'blend'], [2, 4, 'blend'], [4, 5, 'blend'], [0, 5, 'word'],
+                ])
+        self.assertFalse((Path(self.tmp.name) / 'world.json').exists())
+
     def test_post_lesson_then_get_catalog_includes_it(self) -> None:
         code, body = self._json(
             "POST",

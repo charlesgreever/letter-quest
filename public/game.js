@@ -1,6 +1,6 @@
 import { Island } from './island.js';
 import { block, icon } from './icons.js';
-import { freeWords, spell, quests, shuffled, hunt, readingPrompt } from './quests.js';
+import { freeWords, spell, quests, shuffled, hunt, readingPrompt, remainingTiles } from './quests.js';
 import { aim, blocked, camera, intersects, landing, letterSites, regionAt, step } from './movement.js';
 import { panels } from './panels.js';
 import { inputs } from './controls.js';
@@ -185,23 +185,41 @@ game.choose = (id, list) => {
   play();
 };
 
+let activeCue;
 function showWord() {
   $('#instruction').textContent = quest.prompt;
   const row = $('#letters');
   row.replaceChildren();
-  const left = [...quest.remaining];
+  const left = remainingTiles(quest);
   [...quest.word].forEach((ch, i) => {
     const tile = document.createElement('i');
     tile.textContent = ch.toUpperCase();
     if (quest.remaining[0] === '♥') tile.className = 'heart';
-    else if (quest.index >= 0) tile.className = i === quest.index && left.length ? 'needed' : 'got';
-    else {
-      const j = left.indexOf(ch);
-      if (j < 0) tile.className = 'got';
-      else left.splice(j, 1);
-    }
+    else if (!left.includes(i)) tile.className = 'got';
+    else if (quest.index >= 0) tile.className = 'needed';
     row.append(tile);
   });
+  if (activeCue) highlight(activeCue);
+}
+
+function highlight(cue) {
+  activeCue = cue;
+  const [, start, end, kind] = cue || [];
+  const group = quest.word.slice(start, end).toUpperCase();
+  const labels = {
+    name: 'Letter name',
+    team: group + ' together',
+    sound: group + (end - start > 1 ? ' together' : ' sound'),
+    silent: 'Silent ' + group,
+    blend: 'Sound it out',
+    word: 'Whole word',
+  };
+  $('#instruction').textContent = labels[kind] || quest.prompt;
+  for (const row of [$('#letters'), $('#banner strong')])
+    if (row)
+      Array.from(row.children).forEach((tile, i) =>
+        tile.classList.toggle('speaking', i >= start && i < end),
+      );
 }
 function clearLetters() {
   map.letters.forEach((l) => l.remove());
@@ -228,19 +246,34 @@ function banner(title, subtitle) {
   node.append(sub);
   node.hidden = false;
 }
+let narration = 0;
+function finishReading(index) {
+  clearTimeout(nextTimer);
+  const ticket = ++narration;
+  const earliest = performance.now() + 2200;
+  game.phonics(quest.word, index, true, highlight).then(() => {
+    if (ticket !== narration || !game.playing) return;
+    nextTimer = setTimeout(next, Math.max(450, earliest - performance.now()));
+  });
+}
 function readQuest(repeat = false) {
+  if (holdQuest && quest.word) {
+    game.stopSpeech();
+    return finishReading(-1);
+  }
   const text = readingPrompt(quest, repeat);
   if (!holdQuest) return game.speak(text);
-  // Replaying a sentence or a completed word should leave it on screen until heard.
-  const minimum = quest.sentence ? 4400 : 2200;
+  // Keep the sentence on screen through the end of the recording.
   const advance = (ms) => {
     clearTimeout(nextTimer);
-    nextTimer = setTimeout(next, Math.max(minimum, ms));
+    nextTimer = setTimeout(next, Math.max(4400, ms));
   };
   advance(text.length * 120);
   game.speak(text, (seconds) => advance(seconds * 1000 + 800));
 }
 function next() {
+  narration++;
+  game.stopSpeech();
   clearTimeout(nextTimer);
   clearLetters();
   $('#banner').hidden = true;
@@ -271,7 +304,7 @@ async function reward(completed) {
   try {
     await game.change({ type: 'word', word });
     if (game.playing && quest === completed)
-      banner(word.toUpperCase() + '!', 'Well done!  +' + rules.reward + ' coins');
+      $('#banner span').textContent = 'Well done!  +' + rules.reward + ' coins';
     const area = rules.regions.find((r) => r.words > old && r.words <= game.state.words);
     const gear = Object.values(rules.gear).find((g) => g.words > old && g.words <= game.state.words);
     if (area || gear) notice((area || gear).name + ' unlocked!', 3600);
@@ -288,13 +321,14 @@ function collect(l) {
     notice('Try a letter in ' + quest.word.toUpperCase());
     return;
   }
+  const index = l.ch === '♥' ? -1 : remainingTiles(quest).find((i) => quest.word[i] === l.ch);
   quest.remaining.splice(slot, 1);
   game.score += 20;
   near = null;
   showWord();
   if (quest.remaining.length) {
     game.chime(610);
-    game.speak(l.ch);
+    game.phonics(quest.word, index, false, highlight);
     if (!map.letters.length) scatter();
     return;
   }
@@ -304,14 +338,17 @@ function collect(l) {
   holdQuest = true;
   clearLetters();
   game.chime(493, true);
-  game.speak('You found ' + quest.word + '!', (seconds) => {
-    clearTimeout(nextTimer);
-    nextTimer = setTimeout(next, Math.max(2200, seconds * 1000 + 350));
-  });
-  banner(quest.word.toUpperCase() + '!', 'Well done!');
+  banner('', 'Well done!');
+  const word = document.createElement('strong');
+  for (const ch of quest.word.toUpperCase()) {
+    const tile = document.createElement('i');
+    tile.textContent = ch;
+    word.append(tile);
+  }
+  $('#banner').prepend(word);
+  finishReading(index);
   celebrate();
   reward(quest);
-  nextTimer = setTimeout(next, 2200);
 }
 function celebrate() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -342,7 +379,7 @@ function hint() {
   p.yaw = Math.atan2(near.x + 0.5 - p.x, near.z + 0.5 - p.z);
   p.pitch = 0.24;
   hintTime = 4;
-  game.speak(near.ch === '♥' ? 'Find the heart' : 'Look for the glowing letter ' + near.ch);
+  game.speakHint(near.ch === '♥' ? 'Find the heart' : 'Look for the glowing letter ' + near.ch);
 }
 function targets() {
   const reach = game.state.gear.includes('pick') ? 7 : 5;
@@ -434,6 +471,7 @@ game.travel = (r) => {
   notice(r.name);
 };
 game.title = () => {
+  narration++;
   game.live.stop();
   clearTimeout(nextTimer);
   clearLetters();

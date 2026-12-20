@@ -11,7 +11,8 @@ RUN mkdir -p /opt/voice && cd /opt/voice \
     && echo "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f  en_US-lessac-medium.onnx" | sha256sum -c - \
     && echo "efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0  en_US-lessac-medium.onnx.json" | sha256sum -c -
 
-COPY server.py terrain.py adventure.py multiplayer.py profiles.py farming.py inventory.py reading.py /app/
+COPY server.py terrain.py adventure.py multiplayer.py profiles.py farming.py inventory.py reading.py phonics.py /app/
+COPY phonics_data /app/phonics_data
 COPY public /app/public
 RUN mkdir -p /data && chmod 777 /data
 ENV PORT=8080 \

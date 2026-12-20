@@ -28,6 +28,10 @@ The server defaults to all interfaces on port 8080. Set `HOST=127.0.0.1` to play
 
 Open **How to play** on the title screen or the menu during play. Choose **Clear reader · US English** and tap **Preview voice**. Try **Slow** for extra time between sounds. The browser remembers these settings. During a hunt, tap the speaker beside the word to hear it twice. During reading, the speaker replays the whole sentence.
 
+Collect a correct letter to hear its name and sound in that word. Watch the gold tiles for letters that work together, like **SH** and **EE** in **SHEEP**. A silent E is named and marked silent. After the last pickup, the game sounds out the word from left to right, then reads it naturally. Tap the speaker while the reward is visible to replay the blend. Heart words skip straight to the blend.
+
+Letter Quest uses an offline US English pronunciation dictionary and short sound clips. The reader uses the lesson pronunciation for words like *read* in the short E lesson. Custom words with multiple readings, names and invented words can sound different from what you intend. For the full phonics experience, use Docker or install the server voice locally. If the server cannot generate speech, an available local browser voice can still say the letter name and whole word.
+
 Docker includes [Piper](https://pypi.org/project/piper-tts/) and its [Lessac US English voice](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/lessac/medium/MODEL_CARD). The image downloads the model during the build. The home server generates audio locally and keeps up to 64 recent clips in memory. For a standalone Python install, install the Piper version in the Dockerfile, place the model and matching `.onnx.json` file together and set `LETTER_QUEST_VOICE` to the `.onnx` path. The game can also use eSpeak NG or a local English voice on the device.
 
 ## Take your bag to another device
@@ -125,6 +129,7 @@ The game and Python tests require no package installation. Run the server tests 
 - `adventure.py` handles inventory, trade, upgrades, rewards and world edits.
 - `inventory.py` defines farm goods and manages balances. `farming.py` checks ownership, timers, distances and village offers.
 - `reading.py` generates and caches local speech when the model is installed.
+- `phonics.py` matches letter groups to sounds and sends the browser an audio clip with highlighting times. See [sound and dictionary credits](phonics_data/README.md).
 - `server.py` serves the game, lessons, speech and world APIs.
 - `multiplayer.py` and `public/live.js` exchange live player updates over the game port. If you use a reverse proxy, disable response buffering for `/api/live`.
 - `public/island.js` renders exposed faces in 16 × 16 chunks. The browser loads nearby geometry as you travel and rebuilds affected chunks after edits.

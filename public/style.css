@@ -293,6 +293,26 @@ h1 span + span {
   background: #ec5080;
   color: white;
 }
+#letters i.speaking {
+  color: #17324a;
+  background: #ffe16a;
+  border-color: #dc8116;
+  box-shadow: 0 0 0 2px #fff7da;
+}
+#banner strong {
+  display: flex;
+  gap: 0.06em;
+  font: clamp(20px, 5.5vw, 42px) var(--display);
+  margin-bottom: 0.15em;
+}
+#banner strong i {
+  font-style: normal;
+  border-bottom: 0.09em solid transparent;
+}
+#banner strong .speaking {
+  color: #ffe16a;
+  border-color: currentColor;
+}
 .round {
   border-radius: 50%;
   height: 45px;

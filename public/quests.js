@@ -46,6 +46,23 @@ export function readingPrompt(quest, repeat = false) {
   return quest.prompt.replace(' to ', ', to ') + '. ' + word;
 }
 
+// Pick the leftmost unclaimed copy of each letter. A chain swap always
+// belongs to its changed position, even when that letter appears twice.
+export function remainingTiles(quest) {
+  if (quest.index >= 0) return quest.remaining.length ? [quest.index] : [];
+  const counts = {};
+  for (const ch of quest.remaining) counts[ch] = (counts[ch] || 0) + 1;
+  const tiles = [];
+  for (let i = quest.word.length - 1; i >= 0; i--) {
+    const ch = quest.word[i];
+    if (counts[ch] > 0) {
+      counts[ch]--;
+      tiles.unshift(i);
+    }
+  }
+  return tiles;
+}
+
 export function quests(lesson) {
   const result = [];
   for (

@@ -1,0 +1,7 @@
+# Offline pronunciation data
+
+The game server reads these files locally. Each sound is a mono, signed 16-bit PCM WAV at 22,050 Hz. The filenames follow the sound codes in `phonics.py`. A few pairs, including /kw/ and /ks/, have a single clip for blending.
+
+- [Carnegie Mellon Pronouncing Dictionary](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690) provides the English pronunciation data. See [CMUDICT-LICENSE](CMUDICT-LICENSE). The compressed table keeps the first reading of alphabetic words of 2–12 letters. It strips comments, marks unstressed AH as AX and removes the remaining stress digits. The game supplies lesson-specific readings separately.
+- [Open Letter Sounds by Purple Computer](https://github.com/purplecomputerorg/openlettersounds/tree/4f3263be3a961587d175f73b19553e3c07a016e5/sounds/en-us/marin) provides the US English Marin alphabet clips under [CC0](CC0). These are synthetic sounds. We resampled them, adjusted the levels, shortened sustained sounds, and used the K recording for both hard C and K.
+- The remaining sounds were synthesized with the same [Piper Lessac US English voice](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/lessac/medium/MODEL_CARD) as the clear reader. They include vowel teams, R-controlled vowels and additional consonants. We trimmed the surrounding speech and adjusted the levels. Letter names and the whole word use the selected server voice at play time.

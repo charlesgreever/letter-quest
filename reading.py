@@ -2,6 +2,7 @@
 
 import io
 import os
+import re
 import threading
 import wave
 from functools import lru_cache
@@ -11,6 +12,22 @@ MODEL = os.environ.get("LETTER_QUEST_VOICE")
 _lock = threading.Lock()
 _voice = None
 _failed = False
+
+# The short-e, silent-e exception and unvoiced-th lessons have specific readings.
+# Leave connected speech (including practice sentences) to the normal reader.
+_LESSON_IPA = {'lead': 'lˈɛd', 'read': 'ɹˈɛd', 'live': 'lˈɪv', 'with': 'wˈɪθ'}
+
+
+def lesson_text(text):
+    prompt = re.fullmatch(
+        r'(?:Spell the word\. |Change [a-z], to [a-z]\. |Find the heart\. )?'
+        r'(Lead|Read|Live|With)\.(?: \1\.)?',
+        text,
+    )
+    if not prompt:
+        return text
+    word = prompt.group(1)
+    return text.replace(word + '.', '[[' + _LESSON_IPA[word.lower()] + ']].')
 
 
 def available():
@@ -31,7 +48,7 @@ def synthesize(text):
             output = io.BytesIO()
             with wave.open(output, 'wb') as wav:
                 _voice.synthesize_wav(
-                    text,
+                    lesson_text(text),
                     wav,
                     syn_config=SynthesisConfig(
                         length_scale=1.14, noise_scale=0.45, noise_w_scale=0.45, sentence_silence=0.35
