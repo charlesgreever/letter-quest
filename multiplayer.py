@@ -113,6 +113,14 @@ class Room:
             self._notify()
             return token, self.serial
 
+    def position(self, token, player):
+        with self.changed:
+            self._expire()
+            member = self.members.get(token) if isinstance(token, str) else None
+            if not member or member.profile != player:
+                raise adventure.ActionError("Join the island to visit your farm.")
+            return member.pose.copy()
+
     def move(self, data):
         pose = read_pose(data.get("pose"))
         with self.changed:

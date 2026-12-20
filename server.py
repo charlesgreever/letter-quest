@@ -10,6 +10,7 @@ import signal
 import subprocess
 import tempfile
 import threading
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -17,6 +18,7 @@ from urllib.parse import parse_qs, urlparse
 import adventure
 import multiplayer
 import profiles
+import reading
 import terrain
 
 ROOT = Path(__file__).resolve().parent
@@ -53,7 +55,8 @@ def resolve_voice(name: str | None) -> str:
 
 
 def list_voices() -> list[dict]:
-    return [{"id": VOICES[k]["id"], "label": VOICES[k]["label"]} for k in VOICE_ORDER]
+    classic = [{"id": VOICES[k]["id"], "label": VOICES[k]["label"]} for k in VOICE_ORDER]
+    return ([{"id": "clear", "label": "Clear reader · US English"}] if reading.available() else []) + classic
 
 
 class DataError(Exception):
@@ -85,16 +88,21 @@ def _is_lan(ip: str) -> bool:
 
 
 def speak_wav(text: str, voice: str | None = None) -> bytes | None:
-    if not ESPEAK:
-        return None
     cleaned = SAY_SAFE.sub("", text or "").strip()[:180]
     if not cleaned:
+        return None
+    if voice == "clear" and reading.available():
+        sound = reading.synthesize(cleaned)
+        if sound:
+            return sound
+    if not ESPEAK:
         return None
     fd, path = tempfile.mkstemp(suffix=".wav")
     os.close(fd)
     try:
         proc = subprocess.run(
-            [ESPEAK, "-w", path, "-s", "120", "-a", "180", "-v", resolve_voice(voice), cleaned],
+            [ESPEAK, "-w", path, "-s", "120", "-a", "180", "-v", resolve_voice(voice), "--stdin"],
+            input=cleaned.encode(),
             capture_output=True,
             timeout=8,
             check=False,
@@ -256,6 +264,8 @@ class Handler(SimpleHTTPRequestHandler):
             super().log_request(code, size)
 
     def end_headers(self) -> None:
+        if urlparse(self.path).path == "/api/world":
+            self.send_header("X-World-Time", str(time.time()))
         if urlparse(self.path).path.startswith("/api/"):
             self.send_header("Cache-Control", "no-store")
         super().end_headers()
@@ -362,7 +372,7 @@ class Handler(SimpleHTTPRequestHandler):
                     {
                         "ok": True,
                         "words": len(load_words()),
-                        "tts": bool(ESPEAK),
+                        "tts": bool(ESPEAK) or reading.available(),
                         "writes": "pin" if PIN else "lan",
                     },
                 )
@@ -436,7 +446,10 @@ class Handler(SimpleHTTPRequestHandler):
                     ROOM.trade(DATA / "world.json", player, action)
                     self._json(200, {"ok": True})
                     return
-                code, state = adventure.perform(DATA / "world.json", action, player)
+                pose = None
+                if isinstance(action, dict) and action.get("type") == "farm":
+                    pose = ROOM.position(action.get("token"), player)
+                code, state = adventure.perform(DATA / "world.json", action, player, pose)
             except profiles.SignInRequired as exc:
                 self._json(401, {"error": str(exc)})
                 return

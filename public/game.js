@@ -1,6 +1,6 @@
 import { Island } from './island.js';
 import { block, icon } from './icons.js';
-import { freeWords, spell, quests, shuffled, hunt } from './quests.js';
+import { freeWords, spell, quests, shuffled, hunt, readingPrompt } from './quests.js';
 import { aim, blocked, camera, intersects, landing, letterSites, regionAt, step } from './movement.js';
 import { panels } from './panels.js';
 import { inputs } from './controls.js';
@@ -46,8 +46,15 @@ function notice(msg, ms = 1900) {
     toastTimer = setTimeout(() => (node.hidden = true), ms);
   }
 }
+let worldOffset = 0;
+game.now = () => (performance.now() + worldOffset) / 1000;
+function syncClock(response) {
+  const seconds = Number(response.headers.get('X-World-Time'));
+  if (seconds) worldOffset = seconds * 1000 - performance.now();
+}
 async function get(path) {
   const response = await fetch(path, { headers: path === '/api/world' ? playerHeaders : {} });
+  syncClock(response);
   if (response.status === 401) expired();
   if (!response.ok) throw new Error('Could not read ' + path);
   return response.json();
@@ -61,6 +68,7 @@ game.write = async (path, method, data) => {
   if (['/api/world', '/api/trade', '/api/profile'].includes(path)) Object.assign(headers, playerHeaders);
   if (pin) headers['X-Letter-Quest-Pin'] = pin;
   const r = await fetch(path, { method, headers, body: JSON.stringify(data) });
+  syncClock(r);
   if (r.status === 401 && !['register', 'login'].includes(data.type)) expired();
   if (r.status === 403) {
     pin = '';
@@ -79,6 +87,7 @@ function sync(state, initial = false) {
   if (!initial && state.revision <= game.state.revision) return;
   game.state = state;
   map.sync(state.edits, initial);
+  map.farm.sync(state.farm, game.now());
   if (p && blocked(map, p.x, p.y, p.z)) {
     Object.assign(p, landing(map, Math.floor(p.x), Math.floor(p.z)));
   }
@@ -126,6 +135,7 @@ async function refreshWorld() {
   refreshing = true;
   try {
     const r = await fetch('/api/world?since=' + game.state.revision, { headers: playerHeaders });
+    syncClock(r);
     if (r.status === 401) return expired();
     if (r.status === 204) return;
     if (!r.ok) throw new Error();
@@ -218,6 +228,18 @@ function banner(title, subtitle) {
   node.append(sub);
   node.hidden = false;
 }
+function readQuest(repeat = false) {
+  const text = readingPrompt(quest, repeat);
+  if (!holdQuest) return game.speak(text);
+  // Replaying a sentence or a completed word should leave it on screen until heard.
+  const minimum = quest.sentence ? 4400 : 2200;
+  const advance = (ms) => {
+    clearTimeout(nextTimer);
+    nextTimer = setTimeout(next, Math.max(minimum, ms));
+  };
+  advance(text.length * 120);
+  game.speak(text, (seconds) => advance(seconds * 1000 + 800));
+}
 function next() {
   clearTimeout(nextTimer);
   clearLetters();
@@ -236,13 +258,12 @@ function next() {
     $('#instruction').textContent = 'Read together';
     $('#letters').replaceChildren();
     banner(quest.sentence, 'Read it!');
-    game.speak(quest.sentence);
-    nextTimer = setTimeout(next, Math.max(4400, quest.sentence.length * 120));
+    readQuest();
     return;
   }
   scatter();
   showWord();
-  game.speak(quest.prompt + ' . ' + quest.word);
+  readQuest();
 }
 async function reward(completed) {
   const word = completed.word;
@@ -283,7 +304,10 @@ function collect(l) {
   holdQuest = true;
   clearLetters();
   game.chime(493, true);
-  game.speak('You found ' + quest.word + '!');
+  game.speak('You found ' + quest.word + '!', (seconds) => {
+    clearTimeout(nextTimer);
+    nextTimer = setTimeout(next, Math.max(2200, seconds * 1000 + 350));
+  });
   banner(quest.word.toUpperCase() + '!', 'Well done!');
   celebrate();
   reward(quest);
@@ -318,7 +342,7 @@ function hint() {
   p.yaw = Math.atan2(near.x + 0.5 - p.x, near.z + 0.5 - p.z);
   p.pitch = 0.24;
   hintTime = 4;
-  game.speak(near.ch === '♥' ? 'Find the heart' : 'Look for the glowing ' + near.ch);
+  game.speak(near.ch === '♥' ? 'Find the heart' : 'Look for the glowing letter ' + near.ch);
 }
 function targets() {
   const reach = game.state.gear.includes('pick') ? 7 : 5;
@@ -483,6 +507,7 @@ function frame() {
   camera(map, p, game.playing);
   const wave = game.live.frame(dt, elapsed);
   map.animate(p, elapsed, walk, heading, swing, wave);
+  map.farm.animate(p, elapsed, game.now(), game.playing);
   map.scene.render();
 }
 async function start() {
@@ -509,6 +534,8 @@ async function start() {
     : (shared?.words ?? JSON.parse(localStorage.getItem('lq_words') || '[]'));
   sound(game);
   map = new Island($('#game'), rules, new Uint8Array(terrain));
+  game.land = map;
+  game.target = () => target;
   game.overview = (canvas) => map.overview(canvas, p, game.state.words);
   sync(initial.world, true);
   readInput = inputs(game);
@@ -530,8 +557,7 @@ async function start() {
   $('#play').onclick = play;
   $('#hint').onclick = hint;
   $('#view').onclick = game.view;
-  $('#say').onclick = () =>
-    game.speak(quest.sentence || quest.word.split('').join(' ') + '. ' + quest.word);
+  $('#say').onclick = () => readQuest(true);
   map.engine.runRenderLoop(frame);
   setInterval(refreshWorld, 2400);
   document.addEventListener('visibilitychange', refreshWorld);

@@ -1,10 +1,10 @@
-import { block, icon } from './icons.js';
+import { itemIcon, icon } from './icons.js';
 
 const materials = (bag) =>
   ['coins', ...Object.keys(bag.inventory).map(Number)].filter((id) => balance(bag, id) > 0);
 const balance = (bag, id) => (id === 'coins' ? bag.coins : bag.inventory[id] || 0);
 const name = (rules, id) => (id === 'coins' ? 'Coins' : rules.materials[id][0]);
-const image = (rules, id) => (id === 'coins' ? icon('coin') : block(rules.materials[id][1]));
+const image = (rules, id) => (id === 'coins' ? icon('coin') : itemIcon(rules, id));
 
 function amountField(max) {
   const input = document.createElement('input');

@@ -104,6 +104,7 @@ export function inputs(game) {
     key.add(e.code);
     if (keys[e.code]) use(keys[e.code]);
     if (e.code === 'KeyV') game.view();
+    if (e.code === 'KeyG') game.ui.open('crops');
     if (e.code === 'KeyB') game.ui.open('bag');
     if (e.code === 'KeyM') game.ui.open('map');
     if (e.code === 'KeyP') game.ui.open('players');

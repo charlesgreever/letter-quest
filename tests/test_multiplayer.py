@@ -78,6 +78,31 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(second.readline(), b"")
         self.assertEqual(self.post(update).status, 410)
 
+    def test_gardens_follow_the_connected_profile_and_share_only_public_changes(self):
+        _, a = self.join("Scout")
+        second, b = self.join("Robin", B)
+        start = dict(type="farm", task="starter", revision=0)
+        self.assertEqual(self.post(start, "/api/world").status, 400)
+        self.assertEqual(self.post(dict(start, token=b["token"]), "/api/world").status, 400)
+        response = self.post(dict(start, token=a["token"]), "/api/world")
+        self.assertEqual(response.status, 200)
+        self.assertGreater(float(response.getheader("X-World-Time")), 0)
+        self.assertEqual(json.loads(second.readline())["revision"], 1)
+        plant = dict(type="farm", task="plant", token=a["token"], revision=1,
+                     x=48, y=8, z=33, kind="wheat")
+        self.assertEqual(self.post(plant, "/api/world").status, 200)
+        self.assertEqual(json.loads(second.readline())["revision"], 2)
+        self.assertEqual(self.post(plant, "/api/world").status, 409)
+        other = self.world(B)
+        key, plot = next(iter(other["farm"]["plots"].items()))
+        self.assertFalse(plot["mine"])
+        self.assertNotIn("owner", plot)
+        self.assertTrue(other["farm"]["starter"])
+        self.assertNotIn("32", other["inventory"])
+        water = dict(type="farm", task="water", token=b["token"], revision=2, id=key)
+        self.assertEqual(self.post(water, "/api/world", player=B).status, 200)
+        self.assertTrue(self.world(A)["farm"]["plots"][key]["watered"])
+
     def test_pin_and_invalid_updates_do_not_change_other_players(self):
         self.assertEqual(self.post(dict(type="join", pose=pose()), pin="").status, 403)
         _, first = self.join("Robin")

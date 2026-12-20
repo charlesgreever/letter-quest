@@ -67,6 +67,10 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
     me: null,
     players: [],
     offer: null,
+    async farm(data) {
+      if (!connection?.token) throw new Error('Join the island to farm.');
+      return game.change({ ...data, type: 'farm', token: connection.token });
+    },
     async trade(data) {
       if (!connection?.token) throw new Error('Join the island to trade.');
       await game.write('/api/trade', 'POST', { ...data, token: connection.token });

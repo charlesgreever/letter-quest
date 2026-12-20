@@ -1,4 +1,18 @@
 const drawings = {
+  sprout:
+    '<path d="M12 21V10" stroke="#226447" stroke-width="3"/><path d="M12 13Q0 13 2 4Q12 4 12 13" fill="#90df50"/><path d="M12 15Q12 4 22 6Q22 15 12 15" fill="#4db753"/><path d="M3 22Q12 13 21 22Z" fill="#cc8241"/>',
+  sheep:
+    '<path fill="#fffce5" d="M4 13Q0 6 6 6Q8 0 12 4Q17 0 19 6Q25 6 20 14Q22 23 12 21Q2 23 4 13Z"/><path fill="#875034" d="M3 10H21L17 14L15 19H9L7 14Z"/><path stroke="white" d="M10 12V13M14 12V13"/>',
+  cow: '<path d="M5 8L1 3L9 6H15L23 3L19 8" fill="#ffc24e"/><rect x="4" y="5" width="16" height="16" rx="5" fill="#fff5da"/><path d="M5 6H12V12H5Z" fill="#95603e" stroke="none"/><path d="M9 10V11M15 10V11"/><rect x="5" y="14" width="14" height="8" rx="4" fill="#ff9d8a"/><path d="M9 17V18M15 17V18"/>',
+  hen: '<path fill="#f74a3d" d="M8 10Q5 1 10 4Q14 -1 14 5Q21 2 16 11"/><rect x="4" y="7" width="16" height="15" rx="6" fill="#fff6d3"/><path d="M8 12V13M16 12V13"/><path d="M8 16L12 14L16 16L12 19Z" fill="#ffb21f"/>',
+  wheat:
+    '<path d="M12 22V6"/><path fill="#ffbf33" d="M12 9L9 5L12 1L15 5Z M12 14Q5 14 5 7Q12 7 12 14Q12 7 19 7Q19 14 12 14 M12 20Q5 20 5 14Q12 14 12 20Q12 14 19 14Q19 20 12 20"/>',
+  carrot:
+    '<path d="M15 10L12 2L16 4L20 1L19 6L23 8Z" fill="#73cf43"/><path fill="#ff8822" d="M2 22Q6 3 14 8Q23 14 2 22Z"/><path d="M7 12L10 14M13 17L11 16"/>',
+  corn: '<rect x="6" y="2" width="12" height="19" rx="6" fill="#ffc83b"/><path d="M7 7H17M7 11H17M12 2V16"/><path d="M12 22Q3 22 2 10L12 17L22 10Q20 22 12 22" fill="#6bbf43"/>',
+  wool: '<path fill="#fffceb" d="M4 15Q0 6 7 7Q8 1 14 5Q21 1 21 11Q25 20 16 20Q7 24 4 15Z"/><path fill="none" d="M7 12Q10 7 14 12Q19 10 18 15"/>',
+  milk: '<path fill="#f7ffff" d="M8 3H16V8L19 11V22H5V11L8 8Z"/><path fill="#51c7ed" d="M7 2H17V6H7ZM5 13H19V18H5Z"/>',
+  egg: '<path d="M12 2C6 2 2 14 6 19Q12 25 18 19C22 14 18 2 12 2" fill="#ffdfbc"/><path d="M9 8L8 12" stroke="white"/>',
   players:
     '<path fill="#d999ff" d="M10 20v-4q1-5 6-5t7 5v4z"/><circle fill="#fcc593" cx="17" cy="7" r="4"/><path fill="#59dae8" d="M1 21v-5q1-5 7-5t7 5v5z"/><circle fill="#ffd9ad" cx="8" cy="6.5" r="5"/>',
   coin: '<circle fill="#ffb415" cx="12" cy="12" r="10"/><circle fill="#f58c19" stroke="#ffdc44" cx="12" cy="12" r="7"/><path fill="#fff489" stroke="none" d="M12 5l4 7-4 7-4-7z"/>',
@@ -35,4 +49,13 @@ export function block(color) {
 }
 export function icon(name) {
   return name === 'block' ? block('df9151') : svg(drawings[name]);
+}
+
+export function itemIcon(rules, id) {
+  if (id < rules.blockCount) return block(rules.materials[id][1]);
+  return icon(
+    ['sprout', 'sprout', 'sprout', 'wheat', 'carrot', 'corn', 'wool', 'milk', 'egg'][
+      id - rules.blockCount
+    ],
+  );
 }

@@ -1,3 +1,4 @@
+import { FarmScene } from './farm-scene.js';
 import {
   Engine,
   Scene,
@@ -166,7 +167,7 @@ export class Island {
     this.letters = [];
     this.player = this.hero();
     this.sky();
-    this.animals = this.sheep();
+    this.farm = new FarmScene(this, Geometry);
     this.cursor = this.makeCursor();
     window.addEventListener('resize', () => this.engine.resize());
   }
@@ -476,28 +477,6 @@ export class Island {
     m.material.alpha = 0.27;
     return m;
   }
-  sheep() {
-    return [
-      [45, 40],
-      [53, 36],
-      [31, 31],
-      [22, 44],
-      [75, 43],
-      [45, 49],
-    ].map(([x, z], i) => {
-      const g = new Geometry();
-      g.box(0, 0.35, 0, 0.85, 0.67, 1.08, 'fff8df');
-      g.box(0, 0.52, 0.59, 0.54, 0.5, 0.44, '623d32');
-      g.box(0, 0.88, 0.55, 0.64, 0.21, 0.5, 'fffded');
-      for (const s of [-1, 1]) {
-        g.box(s * 0.16, 0.79, 0.818, 0.065, 0.08, 0.02, 'fffde8');
-        g.box(s * 0.34, 0.78, 0.61, 0.2, 0.12, 0.2, '472e28');
-        for (const t of [-1, 1]) g.box(s * 0.25, 0, t * 0.35, 0.15, 0.38, 0.17, '67432f');
-      }
-      const m = g.mesh(this.scene, this.flat, 'sheep');
-      return { m, x, z, i, shadow: this.shadow(1.1) };
-    });
-  }
   makeCursor() {
     const g = new Geometry();
     for (const a of [-0.5, 0.5])
@@ -579,15 +558,6 @@ export class Island {
     this.animateHero(this.player, p, t, moving, heading, action, wave);
     this.clouds.position.set(p.x + Math.sin(t * 0.03) * 4, 9, p.z);
     this.sun.position.set(p.x, 7, p.z);
-    for (const { m, x, z, i, shadow } of this.animals) {
-      const a = t * 0.37 + i * 3,
-        px = x + Math.sin(a) * 1.25,
-        pz = z + Math.cos(a);
-      const h = this.top(Math.floor(px), Math.floor(pz), true) + 1;
-      m.position.set(px, h + Math.abs(Math.sin(t * 3)) * 0.05, pz);
-      shadow.position.set(px, h + 0.015, pz);
-      m.rotation.y = a + Math.PI / 2;
-    }
     for (const l of this.letters) {
       l.box.position.set(l.x + 0.5, l.y + 0.94 + Math.sin(t * 2.7 + l.x) * 0.12, l.z + 0.5);
       l.box.rotation.y = p.yaw + 0.14 * Math.sin(t * 2 + l.z);

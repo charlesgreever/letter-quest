@@ -1,10 +1,39 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { quests, spell, words, chains, hunt } from '../public/quests.js';
+import { quests, spell, words, chains, hunt, readingPrompt } from '../public/quests.js';
+import { plantingSite } from '../public/farm.js';
 import { step, aim, landing, letterSites } from '../public/movement.js';
 
 const catalog = JSON.parse(fs.readFileSync(new URL('../public/catalog.json', import.meta.url)));
+
+test('the reader separates cues and words and repeats whole words on demand', () => {
+  assert.equal(readingPrompt(spell('sheep')), 'Spell the word. Sheep.');
+  assert.equal(readingPrompt(spell('sheep'), true), 'Sheep. Sheep.');
+  assert.equal(readingPrompt(spell('hen', 'han')), 'Change a, to e. Hen.');
+  assert.equal(readingPrompt({ sentence: 'Is it a hen?' }, true), 'Is it a hen?');
+});
+
+test('planting selects the outlined soil, then avoids occupied and locked sites', () => {
+  const map = {
+    size: 10,
+    rules: {
+      farm: { reach: 7 },
+      regions: [
+        { start: 0, end: 5, north: 0, south: 10, words: 0 },
+        { start: 5, end: 10, north: 0, south: 10, words: 3 },
+      ],
+    },
+    top: () => 8,
+    get: (x, y, z) => (z === 5 && x >= 4 ? 1 : 3),
+    idx: (x) => x,
+  };
+  const p = { x: 4.5, y: 9, z: 3.5, yaw: 0 };
+  const target = { x: 5, y: 8, z: 5 };
+  assert.deepEqual(plantingSite(map, p, target, {}, 3), target);
+  assert.deepEqual(plantingSite(map, p, target, {}, 0), { x: 4, y: 8, z: 5 });
+  assert.equal(plantingSite(map, p, target, { 4: {} }, 0), undefined);
+});
 
 test('every bundled sentence is read and every word has a playable target', () => {
   for (const lesson of Object.values(catalog.lessons)) {

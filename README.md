@@ -22,7 +22,13 @@ To run without a container, use Python 3.10 or newer.
 python3 server.py
 ```
 
-The server defaults to all interfaces on port 8080. Set `HOST=127.0.0.1` to play on just this computer. `PORT` changes the port and `DATA_DIR` changes the save directory. The container includes eSpeak NG. Without it, the game tries the browser's English voice.
+The server defaults to all interfaces on port 8080. Set `HOST=127.0.0.1` to play on just this computer. `PORT` changes the port and `DATA_DIR` changes the save directory.
+
+## Hear the words
+
+Open **How to play** on the title screen or the menu during play. Choose **Clear reader · US English** and tap **Preview voice**. Try **Slow** for extra time between sounds. The browser remembers these settings. During a hunt, tap the speaker beside the word to hear it twice. During reading, the speaker replays the whole sentence.
+
+Docker includes [Piper](https://pypi.org/project/piper-tts/) and its [Lessac US English voice](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/lessac/medium/MODEL_CARD). The image downloads the model during the build. The home server generates audio locally and keeps up to 64 recent clips in memory. For a standalone Python install, install the Piper version in the Dockerfile, place the model and matching `.onnx.json` file together and set `LETTER_QUEST_VOICE` to the `.onnx` path. The game can also use eSpeak NG or a local English voice on the device.
 
 ## Take your bag to another device
 
@@ -64,9 +70,19 @@ The three new travel spots face mine entrances. Follow the plank tracks down, lo
 | Jump | Space | Up arrow |
 | Select a material | 1–5 | Bottom bar |
 | Bag and crafting | B | Bag |
+| Crops, animals and villages | G | Farm |
 | Travel | M | Region name |
 | Players | P | Online count |
 | Wave | H | Players → Wave |
+
+## Start a farm
+
+1. In Willow Vale, open **Farm → Crops** and claim your free pack. Each player gets two of each seed and two wheat once. Aim at open grass or dirt to pick a spot, or let the game choose nearby soil.
+2. Plant wheat, carrots or corn. They grow in 40, 50 or 60 seconds, including time away. Anyone nearby can water once to halve the remaining wait. Only the grower can harvest. Each plot yields four items and one seed to plant again.
+3. Open **Animals** near a wild animal. Tame sheep with wheat, cows with carrots and hens with corn. Use **Call** to bring a distant animal to you. Two of your nearby adults of one kind can **Breed** for two more treats. Babies grow up in 90 seconds. Parents rest for two minutes. Adults produce wool, milk or eggs every 45 seconds after collection.
+4. Open **Villages**, tap **Visit** and choose **Talk** near a villager. Poppy sells seeds and buys crops at Willow Market. Bea sells feed and buys animal products. At 10 shared words, visit Sol and Kit in Copper Crossing. At 14, visit Mei and Ash in Orchard Row. Their offers include building supplies and coins.
+
+Each player can have up to 32 plots and 12 animals. Everyone can see them. Your plots, animals and produce follow your saved player across devices. You can release a nearby animal under **Manage herd**.
 
 ## Play together
 
@@ -76,7 +92,7 @@ Everyone can mine and build together. Each reader has their own letter hunt, bag
 
 **Local play** — You can keep playing without a login. The browser keeps the key for each local player. Create a login before clearing site data or changing browsers to keep access to the same bag.
 
-**Trading** — Open **Players → Trade** next to a friend. Choose the block or coins to give and what you want back. Select **Nothing · gift** to give something away. Your friend can tap **Trade!** to review both amounts and accept or decline. You can cancel a pending offer. Items stay in each bag until acceptance, when the server checks both balances and saves the exchange in one step.
+**Trading** — Open **Players → Trade** next to a friend. Choose the blocks, farm goods or coins to give and what you want back. Select **Nothing · gift** to give something away. Your friend can tap **Trade!** to review both amounts and accept or decline. You can cancel a pending offer. Items stay in each bag until acceptance, when the server checks both balances and saves the exchange in one step.
 
 Each player can have one pending offer. A disconnect cancels it. A lost connection automatically retries. Avatars disappear after a disconnect or about 15 seconds without a check-in.
 
@@ -107,6 +123,8 @@ The game and Python tests require no package installation. Run the server tests 
 - `profiles.py` links existing bags to household logins and manages temporary sessions.
 - `terrain.py` generates the base island. Block IDs and coordinates are persistent save data.
 - `adventure.py` handles inventory, trade, upgrades, rewards and world edits.
+- `inventory.py` defines farm goods and manages balances. `farming.py` checks ownership, timers, distances and village offers.
+- `reading.py` generates and caches local speech when the model is installed.
 - `server.py` serves the game, lessons, speech and world APIs.
 - `multiplayer.py` and `public/live.js` exchange live player updates over the game port. If you use a reverse proxy, disable response buffering for `/api/live`.
 - `public/island.js` renders exposed faces in 16 × 16 chunks. The browser loads nearby geometry as you travel and rebuilds affected chunks after edits.

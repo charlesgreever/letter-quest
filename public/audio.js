@@ -1,11 +1,19 @@
 let ctx, audio, request;
 export function sound(game) {
-  game.voice = localStorage.getItem('lq_voice') || 'teacher';
+  const saved = localStorage.getItem('lq_reader');
+  game.voice = game.voices.some((v) => v.id === saved) ? saved : game.voices[0]?.id || 'teacher';
+  game.speed = localStorage.getItem('lq_speed') === 'slow' ? 'slow' : 'normal';
+  game.preview = () => game.speak('Spell the word. Sheep. The sheep is on the farm.', undefined, true);
+  game.setSpeed = (speed) => {
+    game.speed = speed;
+    localStorage.setItem('lq_speed', speed);
+    game.preview();
+  };
   game.muted = localStorage.getItem('lq_mute') === '1';
   game.setVoice = (id) => {
     game.voice = id;
-    localStorage.setItem('lq_voice', id);
-    game.speak(id);
+    localStorage.setItem('lq_reader', id);
+    game.preview();
   };
   function stop() {
     request?.abort();
@@ -37,9 +45,9 @@ export function sound(game) {
       o.stop(t + 0.22);
     });
   };
-  game.speak = async (text) => {
+  game.speak = async (text, duration, preview = false) => {
     stop();
-    if (game.muted || !text) return;
+    if ((game.muted && !preview) || !text) return;
     const controller = (request = new AbortController());
     try {
       const res = await fetch(
@@ -51,6 +59,13 @@ export function sound(game) {
       if (controller.signal.aborted) return;
       const url = URL.createObjectURL(blob);
       audio = new Audio(url);
+      audio.playbackRate = game.speed === 'slow' ? 0.82 : 1;
+      audio.preservesPitch = true;
+      const clip = audio;
+      clip.onloadedmetadata = () => {
+        if (!controller.signal.aborted && Number.isFinite(clip.duration))
+          duration?.(clip.duration / clip.playbackRate);
+      };
       const release = () => URL.revokeObjectURL(url);
       audio.onended = audio.onpause = audio.onerror = release;
       await audio.play();
@@ -59,7 +74,12 @@ export function sound(game) {
       if (window.speechSynthesis) {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'en-US';
-        u.rate = 0.82;
+        const local = window.speechSynthesis
+          .getVoices()
+          .find((v) => v.localService && v.lang.startsWith('en'));
+        if (!local) return;
+        u.voice = local;
+        u.rate = game.speed === 'slow' ? 0.67 : 0.82;
         window.speechSynthesis.speak(u);
       }
     }

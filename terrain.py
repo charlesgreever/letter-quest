@@ -330,6 +330,40 @@ def generate():
                         put(x+i, y, z+j*side, GLASS)
             cavern(x+i, y, z+24*side, ore)
 
+    def village(cx, cz, roof, trim):
+        # A pair of walk-in houses and covered stalls face each other across the trail.
+        for side in (-1, 1):
+            center = cx-5
+            for dx in range(-4, 5):
+                x = center+dx
+                for dz in range(4, 11):
+                    z = cz + side*dz
+                    pillar(x, z, 9, 19, AIR)
+                    put(x, 8, z, BOARD)
+                    if abs(dx) == 3 or dz in (5, 9):
+                        if abs(dx) <= 3 and 5 <= dz <= 9:
+                            pillar(x, z, 9, 12, TIMBER if abs(dx)==3 and dz in (5,9) else PLASTER)
+                            if dx == 0 and dz == 5:
+                                pillar(x, z, 9, 11, AIR)
+                            elif (abs(dx)==2 and dz==5) or (abs(dx)==3 and dz==7):
+                                put(x, 10, z, GLASS)
+                    if dx == 0 and dz == 4:
+                        put(x, 12, z, trim)
+                    for h in range(5-abs(dx)):
+                        put(x, 13+h, z, roof if h == 4-abs(dx) else PLASTER)
+            for dx in range(-2, 3):
+                x = cx+3+dx
+                for dz in range(4, 8):
+                    z = cz + side*dz
+                    pillar(x, z, 9, 14, AIR)
+                    put(x, 8, z, BOARD)
+                    if dz == 5:
+                        put(x, 9, z, trim)
+                    if abs(dx)==2 and dz in (5,7):
+                        pillar(x, z, 9, 12, TIMBER)
+                    put(x, 13 if dz in (5,6) else 12, z, roof if dx%2 else PLASTER)
+            put(cx+3, 11, cz+side*4, GLASS)
+
     for r in REGIONS[3:]:
         landscape(r)
     # Veins lie below the old build limit too. Richer materials stay in their own regions.
@@ -343,6 +377,8 @@ def generate():
                 put(x+dx, y+1, z+rng.choice((-1, 0, 1)), ore)
     for r in REGIONS[3:]:
         mine(r)
+    village(110, 44, ROOF, PLATE)
+    village(14, 140, TEAL, MOSAIC)
     for cx, cz, ore in [(48, 43, ROCK), (14, 63, AMBER), (76, 73, CRYSTAL)]:
         cavern(cx, -17, cz, ore)
     return bytes(cells)

@@ -1,4 +1,5 @@
-import { block, icon } from './icons.js';
+import { itemIcon, icon } from './icons.js';
+import { farmPanel, farmTabs } from './farm.js';
 import { words, chains } from './quests.js';
 import { outfits } from './island.js';
 import { regionAt } from './movement.js';
@@ -10,6 +11,9 @@ const panel = $('#panel'),
   body = $('#contents'),
   nav = $('nav');
 const labels = {
+  crops: 'Crops',
+  animals: 'Animals',
+  villages: 'Villages',
   bag: 'Bag',
   craft: 'Craft',
   market: 'Shop',
@@ -45,7 +49,11 @@ export function panels(game) {
   let current = '';
   const { rules } = game;
   const name = (i) => rules.materials[i][0],
-    tile = (i) => block(rules.materials[i][1]);
+    tile = (i) => itemIcon(rules, i);
+  const farm = farmPanel(game, { body, panel, line, action, status, refresh });
+  setInterval(() => {
+    if (panel.open && farmTabs.includes(current)) farm.tick();
+  }, 400);
   function controls() {
     const { state: s } = game;
     const amount = (n) => s.inventory[n] || 0;
@@ -65,13 +73,23 @@ export function panels(game) {
       };
     }
     const coins = (n) => icon('coin') + n;
-    if (tabs.includes(current))
+    if (tabs.includes(current) || farmTabs.includes(current))
       $('#panel h2').textContent = labels[current] + ' · ' + s.coins + ' coins';
+    if (farmTabs.includes(current)) return farm.render(current);
     if (current === 'bag') {
       body.innerHTML = '<p>Equip a block to build with it. Open Players to trade.</p>';
       for (const [key, n] of Object.entries(s.inventory))
         if (n > 0) {
           const id = Number(key);
+          if (id >= rules.blockCount) {
+            line(
+              tile(id),
+              name(id) + ' × ' + n,
+              'Farm goods',
+              action('Farm', () => open('crops')),
+            );
+            continue;
+          }
           line(
             tile(id),
             name(id) + ' × ' + n,
@@ -257,25 +275,35 @@ export function panels(game) {
   }
   function guide() {
     body.innerHTML =
+      '<p>Tap the speaker to hear the whole word twice or listen to a sentence again.</p>' +
+      '<div class="reader"><label>Reading voice<select id="voice"></select></label>' +
+      '<label>Reading speed<select id="speed"><option value="normal">Normal</option><option value="slow">Slow</option></select></label></div>' +
+      '<div class="row" id="soundSettings"><button id="previewVoice">Preview voice</button></div>' +
       '<p>Walk with the stick, arrow keys or WASD. Drag to look around. Tap the eye or press V to switch views. Press Space to jump.</p>' +
       '<p>Follow the arrow to a gold letter. Get close and tap Mine (E or F). Find every letter to win coins. The light bulb points out the next one.</p>' +
       '<p>Mine outlined blocks to fill the bag. Choose a block and tap Build (Q or R) to put it against the outlined face. Look down to build at your feet.</p>' +
       '<p>Open your bag (B) to craft supplies and fill orders. Your blocks and coins are yours. Everyone shares the island, upgrades and area unlocks. Tap the region name (M) to travel.</p>' +
       '<p>In Sun Mesa, Petal Glen and Starfall, follow the plank tracks under the timber arches. Mine copper, jade and opal to craft panels, mosaics and star lamps. Travel from the map to get back above ground.</p>' +
+      '<p>Open Farm (G) for seeds. Plant, water and harvest on grass or dirt. Feed sheep wheat, cows carrots and hens corn. Raise a pair to breed babies. Visit villages in Farm to trade.</p>' +
       '<p>Open Players (P) to trade with a friend, set a nickname, meet or wave (H). Check what you give and get before accepting. Choose a player on the title screen to change bags.</p>' +
-      '<p id="stats"></p><label>Reading voice<select id="voice"></select></label>';
+      '<p id="stats"></p>';
     $('#stats').textContent =
       'Score ' + game.score + ' · Best ' + game.best + ' · ' + game.state.words + ' words on the island';
     const v = $('#voice');
     game.voices.forEach(({ id, label }) => v.add(new Option(label, id, false, game.voice === id)));
     v.onchange = () => game.setVoice(v.value);
-    const row = document.createElement('div');
-    row.className = 'row';
-    row.append(
-      action(game.muted ? 'Sound off' : 'Sound on', () => {
+    $('#speed').value = game.speed;
+    $('#speed').onchange = () => game.setSpeed($('#speed').value);
+    $('#previewVoice').onclick = game.preview;
+    $('#soundSettings').append(
+      action(game.muted ? 'Turn sound on' : 'Mute', () => {
         game.toggleSound();
         guide();
       }),
+    );
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.append(
       action('Lessons', () => open('lessons')),
       action('Back to title', () => {
         panel.close();
@@ -367,8 +395,10 @@ export function panels(game) {
     status('');
     $('#panel h2').textContent = labels[tab];
     nav.replaceChildren();
-    if (tabs.includes(tab))
-      for (const key of tabs) {
+    farm.reset();
+    const choices = farmTabs.includes(tab) ? farmTabs : tabs;
+    if (choices.includes(tab))
+      for (const key of choices) {
         const b = action(labels[key], () => open(key));
         if (key === tab) b.className = 'on';
         nav.append(b);
@@ -386,18 +416,19 @@ export function panels(game) {
     if (e.target === panel) panel.close();
   });
   for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => open(b.dataset.open);
+  function refresh() {
+    if (panel.open && current === 'players') refreshTrade(game, status);
+    if (panel.open && (tabs.includes(current) || current === 'map' || farmTabs.includes(current))) {
+      const y = body.scrollTop;
+      controls();
+      body.scrollTop = y;
+    }
+  }
   return {
     open,
     playersChanged() {
       if (panel.open && current === 'players') roster();
     },
-    refresh() {
-      if (panel.open && current === 'players') refreshTrade(game, status);
-      if (panel.open && (tabs.includes(current) || current === 'map')) {
-        const y = body.scrollTop;
-        controls();
-        body.scrollTop = y;
-      }
-    },
+    refresh,
   };
 }

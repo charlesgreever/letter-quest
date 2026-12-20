@@ -37,6 +37,15 @@ export function spell(word, previous = '') {
   };
 }
 
+export function readingPrompt(quest, repeat = false) {
+  if (quest.sentence) return quest.sentence;
+  // Start a new sentence so the reader pauses between the cue and each whole word.
+  const word = quest.word[0].toUpperCase() + quest.word.slice(1) + '.';
+  if (repeat) return word + ' ' + word;
+  // Without this pause the reader pronounces "a" in "Change a to e" as an article.
+  return quest.prompt.replace(' to ', ', to ') + '. ' + word;
+}
+
 export function quests(lesson) {
   const result = [];
   for (

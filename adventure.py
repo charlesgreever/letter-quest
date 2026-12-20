@@ -6,6 +6,8 @@ import tempfile
 import threading
 from pathlib import Path
 
+import farming
+from inventory import ActionError, ITEMS, change_count, spend
 from terrain import (AIR, AMBER, BASE, BASALT, BOARD, BOTTOM, BRICK, CLAY, COPPER, CRYSTAL,
                      DIRT, GLASS, GRASS, HEIGHT, JADE, LOG, MATERIALS, MOSAIC, OPAL, PATH,
                      PLATE, REGIONS, ROCK, SIZE, STAR, TEAL, WATER, index, old_index, region)
@@ -40,14 +42,11 @@ ORDERS = {
 MARKET_UNLOCKS = {AMBER: 3, GLASS: 3, CRYSTAL: 7, TEAL: 7, COPPER: 10, PLATE: 10,
                   JADE: 14, MOSAIC: 14, OPAL: 18, STAR: 18}
 WORD_COINS = 6
-COLLECTIBLES = [i for i in range(len(MATERIALS)) if i not in (AIR, WATER, GRASS, PATH)]
+COLLECTIBLES = [i for i in range(len(ITEMS)) if i not in (AIR, WATER, GRASS, PATH)]
 SHARED = ('revision', 'words', 'gear', 'delivered', 'edits', 'chest')
-RULES = dict(collectibles=COLLECTIBLES, size=SIZE, height=HEIGHT, bottom=BOTTOM, materials=MATERIALS, prices=PRICES, crafts=CRAFTS,
+RULES = dict(collectibles=COLLECTIBLES, size=SIZE, height=HEIGHT, bottom=BOTTOM, materials=ITEMS,
+             blockCount=len(MATERIALS), farm=farming.RULES, prices=PRICES, crafts=CRAFTS,
              gear=GEAR, regions=REGIONS, reward=WORD_COINS, orders=ORDERS, marketUnlocks=MARKET_UNLOCKS)
-
-
-class ActionError(Exception):
-    pass
 
 
 def atomic_write(path, text):
@@ -73,14 +72,14 @@ def count(n):
 
 def valid_bag(bag):
     return (isinstance(bag, dict) and count(bag.get('coins'))
-            and isinstance(bag.get('inventory'), dict)
+            and isinstance(bag.get('inventory'), dict) and type(bag.get('seedsClaimed', False)) is bool
             and all(str(int(k)) == k and int(k) in COLLECTIBLES and count(v)
                     for k, v in bag['inventory'].items()))
 
 
 def load(path):
     if not path.exists():
-        return dict(layout=2, revision=0, words=0, gear=[], delivered=[], edits={}, players={}, chest=None)
+        return dict(layout=2, revision=0, words=0, gear=[], delivered=[], edits={}, players={}, chest=None, farm=farming.empty())
     state = json.loads(path.read_text(encoding='utf-8'))
     # Older islands had one shared bag. Convert in memory and persist on the next successful action.
     if isinstance(state, dict) and 'players' not in state and 'chest' not in state and valid_bag(state):
@@ -89,9 +88,12 @@ def load(path):
     if isinstance(state, dict) and 'layout' not in state and isinstance(state.get('edits'), dict):
         state['edits'] = {str(old_index(int(k))): v for k, v in state['edits'].items()}
         state['layout'] = 2
+    if isinstance(state, dict) and 'farm' not in state:
+        state['farm'] = farming.empty()
     if not (isinstance(state, dict) and state.get('layout') == 2 and count(state.get('revision')) and count(state.get('words'))
             and isinstance(state.get('players'), dict)
             and all(re.fullmatch('[0-9a-f]{64}', k) and valid_bag(v) for k, v in state['players'].items())
+            and farming.valid(state['farm'], state['players'])
             and 'chest' in state and (state['chest'] is None or valid_bag(state['chest']))
             and isinstance(state.get('gear'), list) and all(g in GEAR for g in state['gear'])
             and isinstance(state.get('delivered'), list) and all(k in ORDERS for k in state['delivered'])
@@ -105,27 +107,13 @@ def load(path):
 def view(state, player):
     # Whitelist shared fields even when returning a stale-revision conflict.
     bag = state['players'].get(player, starter())
-    return {**{k: state[k] for k in SHARED}, 'coins': bag['coins'], 'inventory': bag['inventory']}
+    return {**{k: state[k] for k in SHARED}, 'coins': bag['coins'], 'inventory': bag['inventory'],
+            'farm': farming.view(state['farm'], player, bag)}
 
 
 def save(path, state):
     state['revision'] += 1
     atomic_write(path, json.dumps(state, separators=(',', ':')) + '\n')
-
-
-def change_count(bag, item, delta):
-    inventory = bag['inventory']
-    key = str(item)
-    amount = inventory.get(key, 0) + delta
-    if amount < 0:
-        raise ActionError("Collect more " + MATERIALS[item][0].lower() + " first.")
-    inventory[key] = amount
-
-
-def spend(bag, price):
-    if bag['coins'] < price:
-        raise ActionError("Earn more coins first.")
-    bag['coins'] -= price
 
 
 def mine_vein(state, bag, start, ore):
@@ -157,6 +145,9 @@ def edit_block(state, action, bag):
     key = index(x, y, z)
     edits = state['edits']
     old = edits.get(str(key), BASE[key])
+    plots = state['farm']['plots']
+    if str(key) in plots or str(index(x, y-1, z)) in plots:
+        raise ActionError("Harvest the crop before changing this block.")
     if action['type'] == 'mine':
         if old in (AIR, WATER):
             raise ActionError("Choose a solid block.")
@@ -230,14 +221,18 @@ def transact(state, action, bag):
         raise ActionError("Unknown action.")
 
 
-def perform(path, action, player):
+def perform(path, action, player, pose=None):
     with LOCK:
         state = load(path)
         if not isinstance(action, dict) or type(action.get('revision')) is not int:
             raise ActionError("Missing world revision.")
         if action['revision'] != state['revision']:
             return 409, view(state, player)
-        transact(state, action, state['players'].setdefault(player, starter()))
+        bag = state['players'].setdefault(player, starter())
+        if action.get('type') == 'farm':
+            farming.perform(state, player, bag, action, pose)
+        else:
+            transact(state, action, bag)
         save(path, state)
         return 200, view(state, player)
 
@@ -247,7 +242,7 @@ def resource(raw):
         raise ActionError("Choose an item and amount.")
     item, amount = raw.get('item'), raw.get('amount')
     if item != 'coins' and (type(item) is not int or item not in COLLECTIBLES):
-        raise ActionError("Choose coins or a collectible block.")
+        raise ActionError("Choose coins or an item.")
     if type(amount) is not int or not 1 <= amount <= 9999:
         raise ActionError("Choose an amount from 1 to 9999.")
     return dict(item=item, amount=amount)
@@ -257,7 +252,7 @@ def check_balance(bag, term):
     item = term['item']
     available = bag['coins'] if item == 'coins' else bag['inventory'].get(str(item), 0)
     if available < term['amount']:
-        raise ActionError("There are no longer enough coins or blocks for that exchange.")
+        raise ActionError("There are no longer enough coins or items for that exchange.")
 
 
 def transfer(source, target, term):
