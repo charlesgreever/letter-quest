@@ -2,6 +2,8 @@ import { block, icon } from './icons.js';
 import { words, chains } from './quests.js';
 import { outfits } from './island.js';
 import { regionAt } from './movement.js';
+import { picker, profile } from './profiles.js';
+import { compose, refreshTrade, sharedChest } from './trading.js';
 
 const $ = (s) => document.querySelector(s);
 const panel = $('#panel'),
@@ -17,6 +19,7 @@ const labels = {
   map: 'World map',
   guide: 'How to play',
   players: 'Players',
+  profiles: 'Choose player',
 };
 const tabs = ['bag', 'craft', 'market', 'orders', 'gear'];
 
@@ -65,7 +68,7 @@ export function panels(game) {
     if (tabs.includes(current))
       $('#panel h2').textContent = labels[current] + ' · ' + s.coins + ' coins';
     if (current === 'bag') {
-      body.innerHTML = '<p>Choose a block to build with. Mine more or trade at the shop.</p>';
+      body.innerHTML = '<p>Equip a block to build with it. Open Players to trade.</p>';
       for (const [key, n] of Object.entries(s.inventory))
         if (n > 0) {
           const id = Number(key);
@@ -81,8 +84,9 @@ export function panels(game) {
         }
       if (!Object.values(s.inventory).some(Boolean))
         body.append('Bag empty. Mine a block to collect it!');
+      sharedChest(game, body, status);
     } else if (current === 'craft') {
-      body.innerHTML = '<p>Use materials from the shared bag.</p>';
+      body.innerHTML = '<p>Craft with materials from your bag.</p>';
       for (const r of rules.crafts) {
         const needs = Object.entries(r.needs);
         line(
@@ -112,7 +116,7 @@ export function panels(game) {
         );
       }
     } else if (current === 'orders') {
-      body.innerHTML = '<p>Fill each village order once. Everyone can help gather supplies.</p>';
+      body.innerHTML = '<p>Each order pays the player who delivers it, once per island.</p>';
       for (const [id, order] of Object.entries(rules.orders)) {
         const done = s.delivered.includes(id),
           locked = s.words < order.words;
@@ -133,7 +137,7 @@ export function panels(game) {
         );
       }
     } else if (current === 'gear') {
-      body.innerHTML = '<p>Spell words to unlock gear for everyone on the island.</p>';
+      body.innerHTML = '<p>Spend your coins to buy upgrades for everyone on the island.</p>';
       for (const [id, g] of Object.entries(rules.gear)) {
         const owned = s.gear.includes(id),
           locked = s.words < g.words;
@@ -173,6 +177,7 @@ export function panels(game) {
     const { me, players, status: connection } = game.live;
     const list = $('#roster');
     if (!list) return;
+    refreshTrade(game, status);
     list.replaceChildren();
     if (!me) {
       list.textContent = connection;
@@ -203,15 +208,16 @@ export function panels(game) {
             game.live.meet(p.id);
           });
       item.append(badge, detail, button);
+      if (!self) item.append(action('Trade', () => compose(game, p, status), !!game.live.offer));
       list.append(item);
     }
     if (players.length === 1) list.append('Open this game on another device and press Play to join.');
   }
   function playersPanel() {
     body.innerHTML =
-      '<div id="roster"></div><form id="nickname"><label>Your nickname<input maxlength="16" autocomplete="off" placeholder="Use my island name"></label><button>Save name</button></form>';
+      '<div id="exchange"></div><div id="roster"></div><form id="nickname"><label>Your nickname<input maxlength="16" autocomplete="off" placeholder="Use my island name"></label><button>Save name</button></form>';
     const input = $('#nickname input');
-    input.value = localStorage.getItem('lq_nickname') || '';
+    input.value = profile.name;
     $('#nickname').onsubmit = (event) => {
       event.preventDefault();
       const value = input.value.trim();
@@ -229,8 +235,8 @@ export function panels(game) {
       '<p>Walk with the stick, arrow keys or WASD. Drag to look around. Tap the eye or press V to switch views. Press Space to jump.</p>' +
       '<p>Follow the arrow to a gold letter. Get close and tap Mine (E or F). Find every letter to win coins. The light bulb points out the next one.</p>' +
       '<p>Mine outlined blocks to fill the bag. Choose a block and tap Build (Q or R) to put it against the outlined face. Look down to build at your feet.</p>' +
-      '<p>Open your bag (B) to craft supplies and fill village orders. Tap the region name (M) to travel. Your island, bag, upgrades and coins are shared with everyone on this server.</p>' +
-      '<p>Open Players (P) to choose a nickname, meet a friend or wave (H). You can each practice a different word.</p>' +
+      '<p>Open your bag (B) to craft supplies and fill orders. Your blocks and coins are yours. Everyone shares the island, upgrades and area unlocks. Tap the region name (M) to travel.</p>' +
+      '<p>Open Players (P) to trade with a friend, set a nickname, meet or wave (H). Check what you give and get before accepting. Choose a player on the title screen to change bags.</p>' +
       '<p id="stats"></p><label>Reading voice<select id="voice"></select></label>';
     $('#stats').textContent =
       'Score ' + game.score + ' · Best ' + game.best + ' · ' + game.state.words + ' words on the island';
@@ -342,6 +348,7 @@ export function panels(game) {
         nav.append(b);
       }
     if (tab === 'guide') guide();
+    else if (tab === 'profiles') picker(body, status);
     else if (tab === 'players') playersPanel();
     else if (tab === 'lessons') lessons();
     else controls();
@@ -359,6 +366,7 @@ export function panels(game) {
       if (panel.open && current === 'players') roster();
     },
     refresh() {
+      if (panel.open && current === 'players') refreshTrade(game, status);
       if (panel.open && (tabs.includes(current) || current === 'map')) {
         const y = body.scrollTop;
         controls();

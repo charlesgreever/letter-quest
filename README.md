@@ -27,7 +27,7 @@ The server defaults to all interfaces on port 8080. Set `HOST=127.0.0.1` to play
 ## First adventure
 
 1. Press **Play**. The sign shows a word. Follow the arrow to a gold letter and press **Mine** when the letter is in reach. Use the light bulb for a hint or the speaker to hear the word again.
-2. Collect all the letters, swap a letter in a word chain, or find the pink heart. Each completed word earns six shared coins. Read the sentences together.
+2. Collect all the letters, swap a letter in a word chain, or find the pink heart. Each completed word earns you six coins and adds one word to the island total. Read the sentences together.
 3. Look down at an outlined block and mine it. Pick a material from the bottom bar or equip it in **Bag**. Press **Build** to put it against the outlined block. In range of a letter, **Mine** collects that letter first.
 4. Open **Bag** or **Shop** to craft supplies, buy and sell blocks, and fill village orders. For example, one log makes three planks. Deliver 12 planks and three stone for a 30-coin reward. Each order pays once per world.
 5. Tap the region name to travel. You can always return to Willow Vale if you dig too deep.
@@ -57,11 +57,19 @@ The server defaults to all interfaces on port 8080. Set `HOST=127.0.0.1` to play
 
 Open the same server address on each device and press **Play**. Up to eight players can join the island. Look for a colored outfit and nickname over each teammate. Open **Players** to set your own nickname, wave or tap **Meet** to travel beside a friend. Return to the title screen to leave.
 
-Everyone can mine and build together. Each reader has their own lesson and letter hunt, and every completed word counts toward the same rewards and unlocks. The island updates as you play. A lost connection automatically retries. Avatars disappear after a disconnect or about 15 seconds without a check-in.
+Everyone can mine and build together. Each reader has their own letter hunt, bag and coins. New players start with eight dirt blocks, eight planks and zero coins. Mining adds blocks to your bag. Building, crafting, shopping and deliveries use your supplies. The player who fills a village order gets the reward. Everyone shares the terrain, word count, area unlocks, purchased gear and completed orders.
+
+**Sharing a device** — Tap the name above **Play** to add or switch players. Changing your nickname in **Players** keeps your bag. The server saves the balances and the browser remembers each profile's private key. Use the same browser and server address to return to your bag. Clearing site data loses access to those profiles. Anyone who shares that browser can switch between its profiles.
+
+**Trading** — Open **Players → Trade** next to a friend. Choose the block or coins to give and what you want back. Select **Nothing · gift** to give something away. Your friend can tap **Trade!** to review both amounts and accept or decline. You can cancel a pending offer. Items stay in each bag until acceptance, when the server checks both balances and saves the exchange in one step.
+
+Each player can have one pending offer. A disconnect cancels it. A lost connection automatically retries. Avatars disappear after a disconnect or about 15 seconds without a check-in.
 
 ## Shared saves
 
-The server saves the island's block changes, inventory, equipment, coins, completed orders and word count in `data/world.json`. Changes appear on other active devices within a few seconds. If two changes conflict, the server keeps the first one and the second device refreshes. Retry that action on the updated island.
+The server saves the island and each player's inventory and coins in `data/world.json`. Changes appear on other active devices within a few seconds. If two changes conflict, the server keeps the first one and the second device refreshes. Retry that action on the updated island.
+
+When upgrading from a shared inventory, open **Bag → Shared chest**. Choose how much of each old supply to take. The chest is shared, and it disappears once empty. The first successful save writes the new format. Back up the data directory before upgrading.
 
 A new session starts at the village. The browser remembers the nickname, lesson choice, best score and sound preferences. Player positions live in server memory for the session.
 

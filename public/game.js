@@ -6,6 +6,7 @@ import { panels } from './panels.js';
 import { inputs } from './controls.js';
 import { sound } from './audio.js';
 import { multiplayer } from './live.js';
+import { playerHeaders, startProfile } from './profiles.js';
 
 const $ = (s) => document.querySelector(s);
 const game = {
@@ -46,7 +47,7 @@ function notice(msg, ms = 1900) {
   }
 }
 async function get(path) {
-  const response = await fetch(path);
+  const response = await fetch(path, { headers: path === '/api/world' ? playerHeaders : {} });
   if (!response.ok) throw new Error('Could not read ' + path);
   return response.json();
 }
@@ -56,6 +57,7 @@ game.write = async (path, method, data) => {
     if (!pin) throw new Error('A PIN is needed to save.');
   }
   const headers = { 'Content-Type': 'application/json' };
+  if (path === '/api/world' || path === '/api/trade') Object.assign(headers, playerHeaders);
   if (pin) headers['X-Letter-Quest-Pin'] = pin;
   const r = await fetch(path, { method, headers, body: JSON.stringify(data) });
   if (r.status === 403) {
@@ -121,7 +123,7 @@ async function refreshWorld() {
   if (refreshing || document.hidden) return;
   refreshing = true;
   try {
-    const r = await fetch('/api/world?since=' + game.state.revision);
+    const r = await fetch('/api/world?since=' + game.state.revision, { headers: playerHeaders });
     if (r.status === 204) return;
     if (!r.ok) throw new Error();
     sync(await r.json());
@@ -476,6 +478,7 @@ function frame() {
   map.scene.render();
 }
 async function start() {
+  startProfile();
   for (const el of document.querySelectorAll('[data-icon]'))
     el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
   const [initial, terrain, catalog, shared, voiceData] = await Promise.all([

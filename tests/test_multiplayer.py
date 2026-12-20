@@ -9,8 +9,12 @@ import threading
 import unittest
 from unittest.mock import patch
 
+import adventure
 import multiplayer
 import server
+
+
+A, B, C = ("a" * 32, "b" * 32, "c" * 32)
 
 
 def pose(x=48.5, **extra):
@@ -27,16 +31,16 @@ class LiveTests(unittest.TestCase):
         threading.Thread(target=self.http.serve_forever, daemon=True).start()
         self.addCleanup(self.http.shutdown)
 
-    def post(self, payload, path="/api/live", pin="1234"):
+    def post(self, payload, path="/api/live", pin="1234", player=A):
         connection = HTTPConnection(*self.http.server_address, timeout=4)
         self.stack.callback(connection.close)
         connection.request("POST", path, json.dumps(payload), {
-            "Content-Type": "application/json", "X-Letter-Quest-Pin": pin,
+            "Content-Type": "application/json", "X-Letter-Quest-Pin": pin, "X-Letter-Quest-Player": player,
         })
         return self.stack.enter_context(connection.getresponse())
 
-    def join(self, name):
-        stream = self.post(dict(type="join", name=name, pose=pose()))
+    def join(self, name, player=A):
+        stream = self.post(dict(type="join", name=name, pose=pose()), player=player)
         self.assertEqual(stream.status, 200)
         self.assertEqual(stream.getheader("Content-Type"), "application/x-ndjson")
         hello = json.loads(stream.readline())
@@ -45,7 +49,7 @@ class LiveTests(unittest.TestCase):
 
     def test_two_players_share_movement_gestures_world_edits_and_departures(self):
         first, a = self.join("Scout")
-        second, b = self.join("Scout")
+        second, b = self.join("Scout", B)
         self.assertNotEqual(a["you"], b["you"])
         self.assertNotEqual(a["token"], b["token"])
         arrived = json.loads(first.readline())
@@ -83,20 +87,131 @@ class LiveTests(unittest.TestCase):
         for bad in (pose(-1), pose(96), pose(float("nan")), pose(wave=-1), {}, None):
             self.assertEqual(self.post(dict(move, pose=bad)).status, 400)
         self.assertEqual(self.post(dict(move, name="<b>")).status, 400)
-        _, other = self.join("Finch")
+        _, other = self.join("Finch", B)
         self.assertEqual(other["players"][0]["x"], 48.5)
 
     def test_lost_tabs_expire_without_clearing_active_players(self):
         now = 0
         room = multiplayer.Room(clock=lambda: now)
-        group = [room.join(dict(pose=pose())) for _ in multiplayer.NAMES]
+        group = [room.join(dict(pose=pose()), name) for name in multiplayer.NAMES]
         with self.assertRaises(multiplayer.RoomFull):
-            room.join(dict(pose=pose()))
+            room.join(dict(pose=pose()), "another")
         staying, _ = group[0]
         now = multiplayer.IDLE_SECONDS - 1
         room.move(dict(token=staying, pose=pose()))
         now += 2
         self.assertEqual(len(room.snapshot(staying, None)["players"]), 1)
         self.assertFalse(room.move(dict(token=group[1][0], pose=pose())))
-        _, new_id = room.join(dict(pose=pose()))
+        _, new_id = room.join(dict(pose=pose()), "another")
         self.assertNotIn(new_id, {p[1] for p in group})
+
+    def world(self, player):
+        connection = HTTPConnection(*self.http.server_address, timeout=4)
+        self.stack.callback(connection.close)
+        connection.request("GET", "/api/world", headers={"X-Letter-Quest-Player": player})
+        with connection.getresponse() as response:
+            return json.load(response)["world"]
+
+    def trade(self, who, player, kind, **terms):
+        payload = dict(type=kind, token=who["token"], **terms)
+        with self.post(payload, "/api/trade", player=player) as response:
+            return response.status
+
+    def test_private_trade_is_atomic_and_only_recipient_can_accept_once(self):
+        _, a = self.join("Fox")
+        _, b = self.join("Fox", B)
+        _, c = self.join("Robin", C)
+        self.post(dict(type="word", word="cat", revision=0), "/api/world", player=B).read()
+        terms = dict(to=b["you"], give=dict(item=8, amount=3), want=dict(item="coins", amount=5))
+        self.assertEqual(self.trade(a, A, "offer", **terms), 200)
+        offer = server.ROOM.snapshot(b["token"], None)["offer"]
+        self.assertEqual(offer["give"], terms["give"])
+        self.assertIsNone(server.ROOM.snapshot(c["token"], None)["offer"])
+        self.assertNotIn(A, json.dumps(server.ROOM.snapshot(b["token"], None)))
+        self.assertEqual(self.world(B)["coins"], 6)
+        self.assertEqual(self.world(A)["inventory"]["8"], 8)
+        for who, player in [(a, A), (b, A), (c, C)]:
+            self.assertEqual(self.trade(who, player, "accept", id=offer["id"]), 400)
+        self.assertEqual(self.trade(b, B, "accept", id="old"), 400)
+        self.assertEqual(self.trade(b, B, "accept", id=offer["id"], give=dict(item=8, amount=8)), 200)
+        self.assertEqual(self.trade(b, B, "accept", id=offer["id"]), 400)
+        self.assertEqual(server.ROOM.snapshot(c["token"], None)["revision"], 2)
+        self.assertIsNone(server.ROOM.snapshot(a["token"], None)["offer"])
+        self.post(dict(type="leave", token=b["token"])).read()
+        self.join("New name", B)
+        for player, coins, planks in [(A, 5, 5), (B, 1, 11), (C, 0, 8)]:
+            saved = self.world(player)
+            self.assertEqual((saved["coins"], saved["inventory"]["8"]), (coins, planks))
+            self.assertEqual((saved["words"], saved["revision"]), (1, 2))
+            self.assertNotIn("players", saved)
+
+    def test_decline_cancel_and_departure_never_move_items(self):
+        _, a = self.join("Fox")
+        _, b = self.join("Bear", B)
+        for how in ("decline", "cancel", "leave"):
+            self.assertEqual(self.trade(a, A, "offer", to=b["you"], give=dict(item=8, amount=8)), 200)
+            offer = server.ROOM.snapshot(b["token"], None)["offer"]
+            self.assertEqual(self.trade(b, B, "cancel", id=offer["id"]), 400)
+            if how == "leave":
+                self.post(dict(type="leave", token=a["token"])).read()
+            elif how == "decline":
+                self.assertEqual(self.trade(b, B, how, id=offer["id"]), 200)
+            else:
+                self.assertEqual(self.trade(a, A, how, id=offer["id"]), 200)
+            self.assertIsNone(server.ROOM.snapshot(b["token"], None)["offer"])
+            self.assertEqual(self.trade(b, B, "accept", id=offer["id"]), 400)
+            self.assertEqual(self.world(B)["revision"], 0)
+
+    def test_spent_or_missing_items_abort_both_sides(self):
+        _, a = self.join("Fox")
+        _, b = self.join("Bear", B)
+        for who in [A, B]:
+            give, want = dict(item=8, amount=8), dict(item=2, amount=8)
+            self.assertEqual(self.trade(a, A, "offer", to=b["you"], give=give if who == A else want,
+                                        want=want if who == A else give), 200)
+            offer = server.ROOM.snapshot(b["token"], None)["offer"]
+            self.post(dict(type="sell", item=8, revision=self.world(who)["revision"]), "/api/world", player=who).read()
+            before = [self.world(A), self.world(B)]
+            self.assertEqual(self.trade(b, B, "accept", id=offer["id"]), 400)
+            self.assertEqual([self.world(A), self.world(B)], before)
+            self.assertIsNone(server.ROOM.snapshot(a["token"], None)["offer"])
+
+    def test_trade_rejects_invalid_items_amounts_players_and_pin(self):
+        _, a = self.join("Fox")
+        _, b = self.join("Bear", B)
+        self.assertEqual(self.post(dict(type="join", pose=pose()), player=B).status, 409)
+        self.assertEqual(self.post(dict(type="offer"), "/api/trade", pin="").status, 403)
+        for raw in [None, [], {}, dict(item=0, amount=1), dict(item=7, amount=1), dict(item=True, amount=2),
+                    dict(item=8, amount=False), dict(item=2, amount=0), dict(item=8, amount=-1),
+                    dict(item=8, amount=9), dict(item=2, amount=1.5), dict(item="coins", amount=1)]:
+            self.assertEqual(self.trade(a, A, "offer", to=b["you"], give=raw), 400)
+        for target in [a["you"], 500, True]:
+            self.assertEqual(self.trade(a, A, "offer", to=target, give=dict(item=8, amount=1)), 400)
+        self.assertEqual(self.world(A)["revision"], 0)
+
+    def test_failed_save_preserves_both_bags_and_offer_can_retry_as_gift(self):
+        _, a = self.join("Fox")
+        _, b = self.join("Bear", B)
+        self.assertEqual(self.trade(a, A, "offer", to=b["you"], give=dict(item=2, amount=4)), 200)
+        offer = server.ROOM.snapshot(b["token"], None)["offer"]
+        with patch.object(adventure, "atomic_write", side_effect=OSError):
+            self.assertEqual(self.trade(b, B, "accept", id=offer["id"]), 500)
+        self.assertEqual([self.world(p)["inventory"]["2"] for p in [A, B]], [8, 8])
+        self.assertEqual(self.trade(b, B, "accept", id=offer["id"]), 200)
+        self.assertEqual([self.world(p)["inventory"]["2"] for p in [A, B]], [4, 12])
+
+    def test_timed_out_offer_cannot_reach_a_replacement_player(self):
+        now = 0
+        server.ROOM.clock = lambda: now
+        _, a = self.join("Fox")
+        _, b = self.join("Bear", B)
+        self.assertEqual(self.trade(a, A, "offer", to=b["you"], give=dict(item=2, amount=4)), 200)
+        offer = server.ROOM.snapshot(b["token"], None)["offer"]
+        now = multiplayer.IDLE_SECONDS - 1
+        server.ROOM.move(dict(token=b["token"], pose=pose()))
+        now += 2
+        _, c = self.join("Fox", C)
+        self.assertIsNone(c["offer"])
+        self.assertIsNone(server.ROOM.snapshot(b["token"], None)["offer"])
+        self.assertEqual(self.trade(b, B, "accept", id=offer["id"]), 400)
+        self.assertEqual(self.world(B)["revision"], 0)

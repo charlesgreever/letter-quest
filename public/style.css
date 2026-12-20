@@ -910,3 +910,108 @@ output {
     left: 0;
   }
 }
+
+#profile {
+  color: #fff;
+  background: #243b55;
+  font-size: 14px;
+  padding: 7px 14px;
+}
+#players.incoming {
+  background: #ffcf32;
+  color: var(--ink);
+}
+#roster .item div,
+#profiles .item div,
+#profile span,
+#exchange h3 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#roster .player-color {
+  flex-shrink: 0;
+}
+#newPlayer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#newPlayer label {
+  flex: 1;
+}
+#exchange:not(:empty),
+.chest {
+  border: 2px solid #dec696;
+  background: #fffaf0;
+  border-radius: 14px;
+  padding: 14px;
+}
+#exchange:not(:empty) ~ #roster,
+#exchange:not(:empty) ~ #nickname {
+  display: none;
+}
+#exchange h3,
+.chest h3 {
+  margin-bottom: 12px;
+}
+#exchange .item {
+  font-weight: 800;
+}
+#exchange .row {
+  padding-top: 8px;
+}
+.terms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  gap: 4px 12px;
+  margin: 12px 0;
+  background: #fce8bb;
+  border-radius: 10px;
+  padding: 12px;
+  font-weight: 800;
+}
+.terms + .terms {
+  background: #dff3da;
+}
+.terms.gift {
+  grid-template-columns: 1fr;
+}
+.terms small {
+  grid-column: 1 / -1;
+}
+.terms input,
+.terms select,
+.chest input {
+  margin: 4px 0;
+  font-size: 16px;
+  min-width: 0;
+}
+.chest input {
+  width: 74px;
+}
+.resource {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.resource svg {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+@media (max-width: 410px) {
+  .resource span {
+    display: none;
+  }
+  .terms {
+    padding: 8px;
+    gap: 3px 6px;
+    grid-template-columns: minmax(0, 1fr) 68px;
+  }
+}
+@media (max-height: 500px) {
+  .launch {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

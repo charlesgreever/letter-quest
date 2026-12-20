@@ -2,6 +2,7 @@
 """Letter Quest — serves the game and a shared spelling-list API."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -269,8 +270,16 @@ class Handler(SimpleHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self.send_header("Access-Control-Allow-Methods", "GET,PUT,POST,DELETE,OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Letter-Quest-Pin")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Letter-Quest-Pin, X-Letter-Quest-Player")
         self.end_headers()
+
+    def _profile(self, required=True):
+        key = self.headers.get("X-Letter-Quest-Player")
+        if key is None and not required:
+            return None
+        if not key or not re.fullmatch("[0-9a-f]{32}", key):
+            raise adventure.ActionError("Reload the game to select a player.")
+        return hashlib.sha256(key.encode()).hexdigest()
 
     def _allow_write(self) -> bool:
         provided = self.headers.get("X-Letter-Quest-Pin")
@@ -301,7 +310,10 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/api/world":
             try:
-                state = adventure.load(DATA / "world.json")
+                state = adventure.view(adventure.load(DATA / "world.json"), self._profile(required=False))
+            except adventure.ActionError as exc:
+                self._json(400, {"error": str(exc)})
+                return
             except (OSError, ValueError, TypeError):
                 self._json(500, {"error": "Cannot read world.json. Check the save on the server."})
                 return
@@ -372,7 +384,7 @@ class Handler(SimpleHTTPRequestHandler):
             if self._allow_write():
                 self._live()
             return
-        if path == "/api/world":
+        if path in ("/api/world", "/api/trade"):
             if not self._allow_write():
                 return
             raw = self._read_body()
@@ -384,7 +396,14 @@ class Handler(SimpleHTTPRequestHandler):
                 self._json(400, {"error": "Invalid action."})
                 return
             try:
-                code, state = adventure.perform(DATA / "world.json", action)
+                player = self._profile()
+                if path == "/api/trade":
+                    if not isinstance(action, dict):
+                        raise adventure.ActionError("Invalid trade.")
+                    ROOM.trade(DATA / "world.json", player, action)
+                    self._json(200, {"ok": True})
+                    return
+                code, state = adventure.perform(DATA / "world.json", action, player)
             except adventure.ActionError as exc:
                 self._json(400, {"error": str(exc)})
                 return
@@ -415,7 +434,7 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError("Expected a JSON object.")
             kind = data.get("type")
             if kind == "join":
-                token, number = ROOM.join(data)
+                token, number = ROOM.join(data, self._profile())
             elif isinstance(data.get("token"), str) and kind in ("move", "leave"):
                 if kind == "leave":
                     ROOM.leave(data["token"])
@@ -430,7 +449,10 @@ class Handler(SimpleHTTPRequestHandler):
         except multiplayer.RoomFull:
             self._json(409, {"error": "All eight players are here. Waiting for space…"})
             return
-        except ValueError as exc:
+        except multiplayer.AlreadyPlaying:
+            self._json(409, {"error": "Player already online.", "inUse": True})
+            return
+        except (adventure.ActionError, ValueError) as exc:
             self._json(400, {"error": str(exc)})
             return
         self._stream_players(ROOM, token, number)

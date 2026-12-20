@@ -145,9 +145,12 @@ class ApiTests(unittest.TestCase):
         self.httpd.server_close()
         self.tmp.cleanup()
 
-    def _json(self, method: str, path: str, body: object | None = None, pin: str | None = None) -> tuple[int, object]:
+    def _json(self, method: str, path: str, body: object | None = None, pin: str | None = None,
+              player="a" * 32) -> tuple[int, object]:
         data = None if body is None else json.dumps(body).encode("utf-8")
         headers = {"Content-Type": "application/json"}
+        if player is not None:
+            headers["X-Letter-Quest-Player"] = player
         if pin is not None:
             headers["X-Letter-Quest-Pin"] = pin
         req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
@@ -250,6 +253,64 @@ class ApiTests(unittest.TestCase):
             act("word", word=word)
         act("mine", x=77, y=8, z=44)
         self.assertIn("boots", act("upgrade", item="boots")["gear"])
+
+    def test_personal_rewards_survive_reload_and_conflicts_only_return_your_bag(self):
+        other = 'b' * 32
+        for rev in range(3):
+            _, first = self._json("POST", "/api/world", dict(type="word", word="cat", revision=rev))
+        self.assertEqual(first["coins"], 18)
+        code, second = self._json("POST", "/api/world", dict(type="buy", item=2, revision=0), player=other)
+        self.assertEqual(code, 409)
+        self.assertEqual(second["coins"], 0)
+        self.assertEqual(second["words"], 3)
+        self.assertNotIn("players", second)
+        self.assertEqual(self._json("POST", "/api/world", dict(type="buy", item=2, revision=3), player=other)[0], 400)
+        _, built = self._json("POST", "/api/world", dict(type="build", x=19, y=9, z=44, item=8, revision=3),
+                              player=other)
+        self.assertEqual(built["inventory"]["8"], 7)
+        self.assertTrue(built["edits"])
+        _, first = self._json("GET", "/api/world?since=3")
+        self.assertEqual(first["edits"], built["edits"])
+        self.assertEqual(first["inventory"]["8"], 8)
+        _, upgraded = self._json("POST", "/api/world", dict(type="upgrade", item="pick", revision=4))
+        self.assertEqual(upgraded["coins"], 6)
+        self.assertNotIn('a' * 32, (Path(self.tmp.name) / 'world.json').read_text())
+        self.assertEqual(self._json("GET", "/api/world")[1]["world"], upgraded)
+        second = self._json("GET", "/api/world", player=other)[1]["world"]
+        self.assertEqual(second["gear"], ["pick"])
+        self.assertEqual(second["inventory"]["8"], 7)
+        self.assertEqual(second["coins"], 0)
+        self.assertNotIn("players", second)
+
+    def test_world_writes_require_a_well_formed_player(self):
+        for player in (None, "Sunny", "f" * 31, "g" * 32):
+            code, _ = self._json("POST", "/api/world", dict(type="word", word="cat", revision=0), player=player)
+            self.assertEqual(code, 400)
+        self.assertFalse((Path(self.tmp.name) / 'world.json').exists())
+
+    def test_old_world_moves_to_one_finite_shared_chest(self):
+        old = dict(revision=4, words=3, inventory={"4": 1}, coins=18, edits={"55": 2}, gear=["pick"], delivered=[])
+        path = Path(self.tmp.name) / "world.json"
+        path.write_text(json.dumps(old))
+        view = self._json("GET", "/api/world")[1]["world"]
+        self.assertEqual(view["chest"], dict(coins=18, inventory={"4": 1}))
+        self.assertEqual(view["coins"], 0)
+        self.assertEqual(json.loads(path.read_text()), old)
+        action = dict(type="withdraw", item="coins", amount=9, revision=4)
+        code, first = self._json("POST", "/api/world", action)
+        self.assertEqual((code, first["coins"], first["chest"]["coins"]), (200, 9, 9))
+        other = "b" * 32
+        self.assertEqual(self._json("POST", "/api/world", action, player=other)[0], 409)
+        self.assertEqual(self._json("POST", "/api/world", dict(action, revision=5, amount=10))[0], 400)
+        _, second = self._json("POST", "/api/world", dict(action, revision=5), player=other)
+        self.assertEqual(second["coins"], 9)
+        _, first = self._json("POST", "/api/world", dict(action, revision=6, item=4, amount=1))
+        self.assertEqual(first["inventory"]["4"], 1)
+        self.assertIsNone(first["chest"])
+        self.assertEqual(first["edits"], old["edits"])
+        self.assertEqual(first["words"], 3)
+        self.assertEqual(first["gear"], ["pick"])
+        self.assertEqual(self._json("POST", "/api/world", dict(action, revision=7))[0], 400)
 
     def test_bad_actions_leave_world_unchanged(self) -> None:
         before = self._json("GET", "/api/world")

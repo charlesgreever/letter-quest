@@ -5,6 +5,7 @@ import threading
 import time
 from dataclasses import dataclass
 
+import adventure
 import terrain
 
 NAMES = ("Sunny", "Pip", "Fern", "Clover", "Nova", "River", "Maple", "Sky")
@@ -13,6 +14,10 @@ HEARTBEAT = 3
 
 
 class RoomFull(Exception):
+    pass
+
+
+class AlreadyPlaying(Exception):
     pass
 
 
@@ -52,6 +57,9 @@ class Member:
     name: str
     pose: dict
     seen: float
+    profile: str
+    offer: dict | None = None
+    result: dict | None = None
 
     def public(self):
         return dict(id=self.number, slot=self.slot, name=self.name, **self.pose)
@@ -74,7 +82,7 @@ class Room:
         cutoff = self.clock() - IDLE_SECONDS
         expired = [k for k, m in self.members.items() if m.seen < cutoff]
         for key in expired:
-            del self.members[key]
+            self._remove(key)
         if expired:
             self._notify()
 
@@ -88,18 +96,20 @@ class Room:
             n += 1
         return name
 
-    def join(self, data):
+    def join(self, data, profile):
         pose = read_pose(data.get("pose"))
         name = nickname(data.get("name", ""))
         with self.changed:
             self._expire()
+            if any(m.profile == profile for m in self.members.values()):
+                raise AlreadyPlaying
             taken = {m.slot for m in self.members.values()}
             if len(taken) >= len(NAMES):
                 raise RoomFull
             slot = next(i for i in range(len(NAMES)) if i not in taken)
             self.serial += 1
             token = secrets.token_urlsafe(24)
-            self.members[token] = Member(self.serial, slot, self._name(name, slot), pose, self.clock())
+            self.members[token] = Member(self.serial, slot, self._name(name, slot), pose, self.clock(), profile)
             self._notify()
             return token, self.serial
 
@@ -120,10 +130,71 @@ class Room:
                 self._notify()
             return True
 
+    def _remove(self, token):
+        member = self.members.pop(token)
+        if member.offer:
+            self._finish(member.offer, "Trade canceled. Your friend left.")
+
     def leave(self, token):
         with self.changed:
-            if self.members.pop(token, None):
+            if token in self.members:
+                self._remove(token)
                 self._notify()
+
+    def _finish(self, offer, message):
+        for member in self.members.values():
+            if member.offer is offer:
+                member.offer = None
+                member.result = dict(id=offer['id'], message=message)
+        self._notify()
+
+    def _propose(self, path, member, data):
+        target = data.get('to')
+        peer = next((m for m in self.members.values() if m.number == target), None)
+        if type(target) is not int or not peer or peer is member:
+            raise adventure.ActionError("Choose another player who is online.")
+        if member.offer or peer.offer:
+            raise adventure.ActionError("Finish the current trade first.")
+        give = adventure.resource(data.get('give'))
+        want = adventure.resource(data['want']) if data.get('want') is not None else None
+        if want and want['item'] == give['item']:
+            raise adventure.ActionError("Ask for a different item or send a gift.")
+        adventure.check_balance(adventure.view(adventure.load(path), member.profile), give)
+        member.offer = peer.offer = dict(id=secrets.token_hex(12), sender=member.number,
+                                         recipient=peer.number, give=give, want=want)
+        self._notify()
+
+    def trade(self, path, profile, data):
+        # Serialize decisions with departures. Only acceptance takes the save lock,
+        # and ordinary world writes release that lock before notifying the room.
+        with self.changed:
+            self._expire()
+            token = data.get('token')
+            member = self.members.get(token) if isinstance(token, str) else None
+            if not member or member.profile != profile:
+                raise adventure.ActionError("Join the island to trade.")
+            kind = data.get('type')
+            if kind == 'offer':
+                self._propose(path, member, data)
+                return
+            offer = member.offer
+            if not offer or data.get('id') != offer['id']:
+                raise adventure.ActionError("That offer is no longer open.")
+            incoming = member.number == offer['recipient']
+            if kind == 'accept' and incoming:
+                sender = next(m for m in self.members.values() if m.number == offer['sender'])
+                try:
+                    self.revision = adventure.exchange(path, sender.profile, profile, offer)
+                except adventure.ActionError as exc:
+                    self._finish(offer, str(exc))
+                    raise
+                self._finish(offer, "Trade complete! Check your bag.")
+            elif kind == 'decline' and incoming:
+                self._finish(offer, "Trade declined.")
+            elif kind == 'cancel' and not incoming:
+                self._finish(offer, "Trade canceled.")
+            else:
+                raise adventure.ActionError("You cannot do that with this offer.")
 
     def world_changed(self, revision):
         with self.changed:
@@ -138,5 +209,7 @@ class Room:
             self._expire()
             if token not in self.members:
                 return None
+            member = self.members[token]
             return dict(version=self.version, revision=self.revision,
+                        offer=member.offer, result=member.result,
                         players=[m.public() for m in self.members.values()])

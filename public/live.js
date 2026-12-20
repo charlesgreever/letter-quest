@@ -1,4 +1,5 @@
 import { landing, regionAt, blocked } from './movement.js';
+import { playerHeaders, profile } from './profiles.js';
 
 const interval = 80;
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -54,11 +55,16 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
     hit = 0,
     wave = 0,
     waveTime = 0;
-  let preferred = localStorage.getItem('lq_nickname') || '';
+  let preferred = profile.name;
   const peers = new Map();
   const live = {
     me: null,
     players: [],
+    offer: null,
+    async trade(data) {
+      if (!connection?.token) throw new Error('Join the island to trade.');
+      await game.write('/api/trade', 'POST', { ...data, token: connection.token });
+    },
     status: 'Joining…',
     hit() {
       hit++;
@@ -74,7 +80,7 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
     },
     rename(value) {
       preferred = value.trim();
-      localStorage.setItem('lq_nickname', preferred);
+      profile.rename(preferred);
       if (connection) connection.name = preferred;
     },
     meet(id) {
@@ -123,10 +129,13 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
   };
 
   function publish() {
-    const text = live.me ? live.players.length + ' online' : live.status;
+    const incoming = live.offer && live.offer.recipient === live.me?.id;
+    const text = incoming ? 'Trade!' : live.me ? live.players.length + ' online' : live.status;
     const button = document.querySelector('#online');
     button.textContent = text;
+    button.parentElement.setAttribute('aria-label', incoming ? 'Players, new trade offer' : 'Players');
     button.parentElement.classList.toggle('connected', !!live.me);
+    button.parentElement.classList.toggle('incoming', !!incoming);
     game.ui?.playersChanged();
   }
   function position() {
@@ -144,6 +153,7 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
   }
   function send(body, options = {}) {
     const headers = { 'Content-Type': 'application/json' };
+    if (body.type === 'join') Object.assign(headers, playerHeaders);
     if (pin()) headers['X-Letter-Quest-Pin'] = pin();
     return fetch('/api/live', { method: 'POST', headers, body: JSON.stringify(body), ...options });
   }
@@ -155,7 +165,9 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
     }
     const me = packet.players.find((p) => p.id === c.id);
     if (!me) throw new Error('Missing player');
+    const offerChanged = packet.offer?.id !== live.offer?.id;
     const changed =
+      offerChanged ||
       !live.me ||
       live.players.length !== packet.players.length ||
       packet.players.some(
@@ -166,6 +178,7 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
       );
     live.me = me;
     live.players = packet.players;
+    live.offer = packet.offer;
     live.status = 'Connected';
     map.outfit(me.slot);
     for (const [id, peer] of peers) {
@@ -196,6 +209,14 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
       live.spread(packet.players.filter((p) => p.id < me.id));
     }
     if (changed) publish();
+    if (packet.result && c.lastResult !== packet.result.id) {
+      c.lastResult = packet.result.id;
+      notice(packet.result.message, 3500);
+    }
+    if (offerChanged && live.offer?.recipient === me.id) {
+      const sender = live.players.find((p) => p.id === live.offer.sender);
+      notice(sender.name + ' sent a trade! Open Players to review.', 4800);
+    }
     if (packet.revision > game.state.revision) worldChanged();
     if (packet.token) update(c);
   }
@@ -234,6 +255,7 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
     peers.clear();
     live.players = [];
     live.me = null;
+    live.offer = null;
     map.outfit(0);
     publish();
   }
@@ -252,7 +274,16 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
         { signal: c.controller.signal },
       );
       if (!response.ok) {
-        if (response.status === 409) c.error = 'Island full';
+        if (response.status === 409) {
+          const { inUse } = await response.json();
+          if (inUse && connection === c && entering) {
+            game.title();
+            game.ui.open('profiles');
+            notice('This player is already online. Choose another player or add one.');
+            return;
+          }
+          c.error = inUse ? 'Rejoining…' : 'Island full';
+        }
         if (response.status === 403) c.error = 'Access denied';
         throw new Error('Could not join');
       }
