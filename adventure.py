@@ -6,32 +6,43 @@ import tempfile
 import threading
 from pathlib import Path
 
-from terrain import (AIR, AMBER, BASE, BOARD, BRICK, CRYSTAL, DIRT, GLASS, GRASS, HEIGHT,
-                     LOG, MATERIALS, PATH, REGIONS, ROCK, SIZE, TEAL, WATER, index, region)
+from terrain import (AIR, AMBER, BASE, BASALT, BOARD, BOTTOM, BRICK, CLAY, COPPER, CRYSTAL,
+                     DIRT, GLASS, GRASS, HEIGHT, JADE, LOG, MATERIALS, MOSAIC, OPAL, PATH,
+                     PLATE, REGIONS, ROCK, SIZE, STAR, TEAL, WATER, index, old_index, region)
 
 LOCK = threading.Lock()
 # Coins received for one block. Buying one always costs more than selling it.
-PRICES = {DIRT: 1, LOG: 3, ROCK: 2, BOARD: 1, BRICK: 3, GLASS: 6, AMBER: 10, CRYSTAL: 15, TEAL: 5}
+PRICES = {DIRT: 1, LOG: 3, ROCK: 2, BOARD: 1, BRICK: 3, GLASS: 6, AMBER: 10, CRYSTAL: 15, TEAL: 5,
+          COPPER: 9, PLATE: 6, JADE: 14, MOSAIC: 8, OPAL: 20, STAR: 15}
 CRAFTS = [
     dict(item=BOARD, count=3, needs={LOG: 1}),
     dict(item=BRICK, count=2, needs={ROCK: 2, DIRT: 2}),
     dict(item=GLASS, count=2, needs={AMBER: 1, ROCK: 1}),
     dict(item=TEAL, count=4, needs={CRYSTAL: 1, BOARD: 1, ROCK: 2}),
+    dict(item=PLATE, count=4, needs={COPPER: 2, CLAY: 2}),
+    dict(item=MOSAIC, count=4, needs={JADE: 2, PLATE: 1}),
+    dict(item=STAR, count=3, needs={OPAL: 1, MOSAIC: 1, BASALT: 2}),
 ]
 GEAR = {
     "pick": dict(name="Long pick", words=2, price=12, description="Mine and build two blocks farther"),
     "boots": dict(name="Trail boots", words=5, price=22, description="Walk faster and jump higher"),
+    "vein": dict(name="Vein pick", words=10, price=24, needs={PLATE: 4, CRYSTAL: 1},
+                 description="Mine up to eight connected ore blocks at once"),
 }
 ORDERS = {
     "bridge": dict(name="Repair the bridge", words=0, needs={BOARD: 12, ROCK: 3}, reward=30),
     "lamps": dict(name="Light the village", words=3, needs={GLASS: 4, LOG: 3}, reward=50),
     "roof": dict(name="Supply the mountain lodge", words=7, needs={TEAL: 8, BRICK: 6}, reward=80),
+    "foundry": dict(name="Line the mesa forge", words=10, needs={PLATE: 8, BRICK: 4}, reward=100),
+    "garden": dict(name="Tile the garden pond", words=14, needs={MOSAIC: 8, JADE: 2}, reward=140),
+    "beacon": dict(name="Light the Starfall beacon", words=18, needs={STAR: 6, PLATE: 4}, reward=200),
 }
-MARKET_UNLOCKS = {AMBER: 3, GLASS: 3, CRYSTAL: 7, TEAL: 7}
+MARKET_UNLOCKS = {AMBER: 3, GLASS: 3, CRYSTAL: 7, TEAL: 7, COPPER: 10, PLATE: 10,
+                  JADE: 14, MOSAIC: 14, OPAL: 18, STAR: 18}
 WORD_COINS = 6
 COLLECTIBLES = [i for i in range(len(MATERIALS)) if i not in (AIR, WATER, GRASS, PATH)]
 SHARED = ('revision', 'words', 'gear', 'delivered', 'edits', 'chest')
-RULES = dict(collectibles=COLLECTIBLES, size=SIZE, height=HEIGHT, materials=MATERIALS, prices=PRICES, crafts=CRAFTS,
+RULES = dict(collectibles=COLLECTIBLES, size=SIZE, height=HEIGHT, bottom=BOTTOM, materials=MATERIALS, prices=PRICES, crafts=CRAFTS,
              gear=GEAR, regions=REGIONS, reward=WORD_COINS, orders=ORDERS, marketUnlocks=MARKET_UNLOCKS)
 
 
@@ -69,13 +80,16 @@ def valid_bag(bag):
 
 def load(path):
     if not path.exists():
-        return dict(revision=0, words=0, gear=[], delivered=[], edits={}, players={}, chest=None)
+        return dict(layout=2, revision=0, words=0, gear=[], delivered=[], edits={}, players={}, chest=None)
     state = json.loads(path.read_text(encoding='utf-8'))
     # Older islands had one shared bag. Convert in memory and persist on the next successful action.
     if isinstance(state, dict) and 'players' not in state and 'chest' not in state and valid_bag(state):
         state['chest'] = dict(coins=state.pop('coins'), inventory=state.pop('inventory'))
         state['players'] = {}
-    if not (isinstance(state, dict) and count(state.get('revision')) and count(state.get('words'))
+    if isinstance(state, dict) and 'layout' not in state and isinstance(state.get('edits'), dict):
+        state['edits'] = {str(old_index(int(k))): v for k, v in state['edits'].items()}
+        state['layout'] = 2
+    if not (isinstance(state, dict) and state.get('layout') == 2 and count(state.get('revision')) and count(state.get('words'))
             and isinstance(state.get('players'), dict)
             and all(re.fullmatch('[0-9a-f]{64}', k) and valid_bag(v) for k, v in state['players'].items())
             and 'chest' in state and (state['chest'] is None or valid_bag(state['chest']))
@@ -114,12 +128,31 @@ def spend(bag, price):
     bag['coins'] -= price
 
 
+def mine_vein(state, bag, start, ore):
+    # Follow only the original ore deposit so decorative ore walls stay intact.
+    queue = [start]
+    mined = set()
+    edits = state['edits']
+    for x, y, z in queue:
+        if not (0 <= x < SIZE and 0 <= z < SIZE and BOTTOM < y < BOTTOM+HEIGHT-2):
+            continue
+        key = index(x, y, z)
+        if key in mined or BASE[key] != ore or str(key) in edits or state['words'] < region(x, z)['words']:
+            continue
+        mined.add(key)
+        edits[str(key)] = AIR
+        if len(mined) == 8:
+            break
+        queue.extend(((x-1,y,z), (x+1,y,z), (x,y-1,z), (x,y+1,z), (x,y,z-1), (x,y,z+1)))
+    change_count(bag, ore, len(mined))
+
+
 def edit_block(state, action, bag):
     x, y, z = (action.get(k) for k in 'xyz')
     if (not all(type(v) is int for v in (x, y, z))
-            or not (0 <= x < SIZE and 0 < y < HEIGHT-2 and 0 <= z < SIZE)):
+            or not (0 <= x < SIZE and BOTTOM < y < HEIGHT+BOTTOM-2 and 0 <= z < SIZE)):
         raise ActionError("Out of bounds.")
-    if state['words'] < region(x)['words']:
+    if state['words'] < region(x, z)['words']:
         raise ActionError("Spell more words to unlock this area.")
     key = index(x, y, z)
     edits = state['edits']
@@ -127,6 +160,10 @@ def edit_block(state, action, bag):
     if action['type'] == 'mine':
         if old in (AIR, WATER):
             raise ActionError("Choose a solid block.")
+        if ('vein' in state['gear'] and old in (AMBER, CRYSTAL, COPPER, JADE, OPAL)
+                and str(key) not in edits):
+            mine_vein(state, bag, (x, y, z), old)
+            return
         change_count(bag, DIRT if old in (GRASS, PATH) else old, 1)
         new = AIR
     else:
@@ -169,6 +206,8 @@ def transact(state, action, bag):
     elif kind == 'upgrade' and isinstance(item, str) and item in GEAR:
         if item in state['gear'] or state['words'] < GEAR[item]['words']:
             raise ActionError("This upgrade is not available.")
+        for material, count in GEAR[item].get('needs', {}).items():
+            change_count(bag, material, -count)
         spend(bag, GEAR[item]['price'])
         state['gear'].append(item)
     elif kind == 'craft' and type(item) is int:

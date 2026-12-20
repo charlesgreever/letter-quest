@@ -15,7 +15,8 @@ import {
 
 const WATER = 7,
   CHUNK = 16,
-  TILE = 16;
+  TILE = 16,
+  ATLAS = 1024;
 // Coat and hat colors are shared by the local model, teammates and roster.
 export const outfits = [
   ['198ca2', 'f7972c'],
@@ -48,9 +49,9 @@ function material(scene, name, texture) {
 }
 
 function atlas(scene, materials) {
-  const texture = new DynamicTexture('tiles', { width: 512, height: TILE }, scene, false, 1);
+  const texture = new DynamicTexture('tiles', { width: ATLAS, height: TILE }, scene, false, 1);
   const g = texture.getContext();
-  for (let n = 0; n < 32; n++) {
+  for (let n = 0; n < ATLAS / TILE; n++) {
     for (let y = 0; y < TILE; y++)
       for (let x = 0; x < TILE; x++) {
         const noise = ((x * 71) ^ (y * 119) ^ (n * 41) ^ (x * y * 37)) % 29;
@@ -60,16 +61,33 @@ function atlas(scene, materials) {
           if (noise < 4) light -= 0.12;
           if (n === 5 || n === 13 || n === 14) light += 0.08 * Math.sin(x * 0.8 + y * 0.7);
         }
-        if (n === 22) color = y < 4 + ((x * 31) % 3) ? '79ba39' : 'a66b46';
+        if (n === 62) color = y < 4 + ((x * 31) % 3) ? '79ba39' : 'a66b46';
         if (n === 4 || n === 18) light *= [0.83, 0.9, 1, 1.03, 0.97][x % 5];
-        if (n === 23)
+        if (n === 63)
           color = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) % 3 < 1 ? 'bc8046' : 'f2b96d';
         if (n === 8 && (y % 4 === 0 || (x + (y >> 2) * 7) % 16 === 0)) light *= 0.72;
         if ([9, 15, 20, 21].includes(n) && (y % 5 === 0 || (x + Math.floor(y / 5) * 5) % 11 === 0))
           light *= 0.72;
-        if ([10, 11].includes(n)) {
+        if (n === 22 && y % 6 < 2) light *= 1.13;
+        if (n === 23) color = noise < 5 ? 'ffe2ed' : noise > 22 ? 'cf4d88' : 'ff96b4';
+        if (n === 24) light *= [0.8, 1, 1, 1.1, 1.1, 1, 0.9, 0.85][x % 8];
+        if (n === 28) {
+          if (x === 0 || y === 0 || x === 15 || y === 15) color = '8c3827';
+          if ([2, 13].includes(x) && [2, 13].includes(y)) color = 'ffe3ab';
+        }
+        if (n === 29) {
+          const d = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+          if (d === 7 || d === 8) color = 'fcc879';
+          else if (d < 6) color = '64ebae';
+        }
+        if (n === 30) {
+          color = x < 2 || y < 2 || x > 13 || y > 13 ? '594479' : '92eafb';
+          if (Math.abs((x - 7.5) * (y - 7.5)) < 4) color = 'ffffff';
+        }
+        if (n === 31 && x % 4 === 0) light *= 0.65;
+        if ([10, 11, 25, 26, 27].includes(n)) {
           const gem = (x - 4) ** 2 + (y - 5) ** 2 < 12 || (x - 11) ** 2 + (y - 10) ** 2 < 14;
-          if (!gem) color = '686783';
+          if (!gem) color = n === 27 ? '39294f' : n === 25 ? '8f4f3f' : '5b6177';
           else if (noise < 9) color = 'fffdd9';
         }
         if (n === 17) {
@@ -101,7 +119,7 @@ class Geometry {
       v.normals.push(...normal);
       const l = light * shade;
       v.colors.push(tint[0] * l, tint[1] * l, tint[2] * l, 1);
-      v.uvs.push((tile * TILE + (i === 1 || i === 2 ? 15.95 : 0.05)) / 512, i < 2 ? 0.999 : 0.001);
+      v.uvs.push((tile * TILE + (i === 1 || i === 2 ? 15.95 : 0.05)) / ATLAS, i < 2 ? 0.999 : 0.001);
     }
     v.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
@@ -125,7 +143,9 @@ export class Island {
     this.base = base;
     this.cells = base.slice();
     this.size = rules.size;
-    this.height = rules.height;
+    this.bottom = rules.bottom;
+    this.height = rules.height + this.bottom;
+    this.lamps = new Set();
     this.edits = {};
     this.chunks = new Map();
     this.engine = new Engine(canvas, false, { preserveDrawingBuffer: false, stencil: false });
@@ -139,7 +159,7 @@ export class Island {
     scene.skipPointerMovePicking = true;
     this.cam = new FreeCamera('follow', new Vector3(48, 13, 24), scene);
     this.cam.minZ = 0.05;
-    this.cam.maxZ = 145;
+    this.cam.maxZ = 100;
     this.cam.fov = 1.04;
     this.tiles = atlas(scene, rules.materials);
     this.flat = material(scene, 'paint');
@@ -151,10 +171,11 @@ export class Island {
     window.addEventListener('resize', () => this.engine.resize());
   }
   idx(x, y, z) {
-    return x + (z + y * this.size) * this.size;
+    return x + (z + (y - this.bottom) * this.size) * this.size;
   }
   get(x, y, z) {
-    if (x < 0 || z < 0 || x >= this.size || z >= this.size || y < 0 || y >= this.height) return 0;
+    if (x < 0 || z < 0 || x >= this.size || z >= this.size || y < this.bottom || y >= this.height)
+      return 0;
     return this.cells[this.idx(x, y, z)];
   }
   solid(x, y, z) {
@@ -162,25 +183,80 @@ export class Island {
     return id !== 0 && id !== WATER;
   }
   top(x, z, groundOnly = false) {
-    for (let y = this.height - 1; y >= 0; y--) {
+    for (let y = this.height - 1; y >= this.bottom; y--) {
       const id = this.get(x, y, z);
-      if (id && (!groundOnly || ![4, 5, 13, 14].includes(id))) return y;
+      if (id && (!groundOnly || ![4, 5, 13, 14, 23].includes(id))) return y;
     }
     return 0;
+  }
+  overview(canvas, p, words) {
+    // Draw from the current terrain, including builds and mined areas.
+    const size = this.size;
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext('2d');
+    const image = g.createImageData(size, size);
+    const colors = this.rules.materials.map(([, hex]) => parseInt(hex, 16));
+    for (let x = 0; x < size; x++) {
+      let last = this.top(x, 0);
+      for (let z = 0; z < size; z++) {
+        const h = this.top(x, z);
+        const rgb = colors[this.get(x, h, z)];
+        const light = Math.max(0.57, Math.min(1.18, 0.95 + (h - last) * 0.13));
+        const i = 4 * (x + z * size);
+        image.data[i] = (rgb >> 16) * light;
+        image.data[i + 1] = ((rgb >> 8) & 255) * light;
+        image.data[i + 2] = (rgb & 255) * light;
+        image.data[i + 3] = 255;
+        last = h;
+      }
+    }
+    g.putImageData(image, 0, 0);
+    for (const r of this.rules.regions) {
+      if (words < r.words) {
+        g.fillStyle = '#10243e99';
+        g.fillRect(r.start, r.north, r.end - r.start, r.south - r.north);
+      }
+      g.strokeStyle = '#122439aa';
+      g.strokeRect(r.start, r.north, r.end - r.start, r.south - r.north);
+      g.fillStyle = '#13273f';
+      g.fillRect(r.x - 4, r.z - 4, 9, 9);
+      g.fillStyle = words < r.words ? '#9caabb' : '#ffcf32';
+      g.fillRect(r.x - 2, r.z - 2, 5, 5);
+    }
+    g.translate(p.x, p.z);
+    g.rotate(-p.yaw);
+    g.fillStyle = 'white';
+    g.strokeStyle = '#16273d';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(0, 9);
+    g.lineTo(-6, -6);
+    g.lineTo(0, -3);
+    g.lineTo(6, -6);
+    g.closePath();
+    g.fill();
+    g.stroke();
   }
   sync(next, initial = false) {
     const dirty = new Set();
     const mark = (x, z) => {
       if (x >= 0 && z >= 0 && x < this.size && z < this.size) dirty.add((x >> 4) + ',' + (z >> 4));
     };
-    if (initial)
-      for (let x = 0; x < this.size; x += CHUNK) for (let z = 0; z < this.size; z += CHUNK) mark(x, z);
+    if (initial) {
+      for (const id of [17, 30])
+        for (let i = this.cells.indexOf(id); i !== -1; i = this.cells.indexOf(id, i + 1))
+          this.lamps.add(i);
+    }
     for (const key of new Set([...Object.keys(next), ...Object.keys(this.edits)])) {
       const id = next[key] ?? this.base[key];
       if (this.cells[key] === id) continue;
       this.cells[key] = id;
       const x = key % this.size,
         z = Math.floor(key / this.size) % this.size;
+      if (this.lamps.delete(Number(key)) || id === 30 || id === 17) {
+        if (id === 30 || id === 17) this.lamps.add(Number(key));
+        for (const dx of [-6, 0, 6]) for (const dz of [-6, 0, 6]) mark(x + dx, z + dz);
+      }
       mark(x, z);
       mark(x - 1, z);
       mark(x + 1, z);
@@ -188,10 +264,44 @@ export class Island {
       mark(x, z + 1);
     }
     this.edits = next;
-    for (const key of dirty) this.rebuild(key);
+    for (const key of dirty) if (this.chunks.has(key)) this.rebuild(key);
+  }
+  // Keep the nearby geometry resident, then fill distant chunks over several frames.
+  stream(p) {
+    const cx = Math.floor(p.x / CHUNK),
+      cz = Math.floor(p.z / CHUNK);
+    const center = cx + ',' + cz;
+    if (this.center !== center) {
+      this.center = center;
+      this.pending = [];
+      for (const [key, meshes] of this.chunks) {
+        const [x, z] = key.split(',').map(Number);
+        if (Math.hypot(x - cx, z - cz) > 6) {
+          for (const mesh of meshes) mesh.dispose();
+          this.chunks.delete(key);
+        }
+      }
+      for (let x = Math.max(0, cx - 5); x <= Math.min(cx + 5, this.size / CHUNK - 1); x++)
+        for (let z = Math.max(0, cz - 5); z <= Math.min(cz + 5, this.size / CHUNK - 1); z++) {
+          const key = x + ',' + z;
+          const distance = Math.hypot(x - cx, z - cz);
+          if (this.chunks.has(key) || distance > 5.5) continue;
+          if (distance < 2) this.rebuild(key);
+          else this.pending.push({ key, distance });
+        }
+      this.pending.sort((a, b) => b.distance - a.distance);
+    }
+    for (let n = 0; n < 2 && this.pending.length; n++) this.rebuild(this.pending.pop().key);
   }
   rebuild(key) {
     const [cx, cz] = key.split(',').map((n) => n * CHUNK);
+    const lights = [];
+    for (const i of this.lamps) {
+      const x = i % this.size,
+        z = Math.floor(i / this.size) % this.size;
+      if (x >= cx - 6 && x < cx + CHUNK + 6 && z >= cz - 6 && z < cz + CHUNK + 6)
+        lights.push([x, Math.floor(i / (this.size * this.size)) + this.bottom, z]);
+    }
     const cells = new Geometry(),
       flora = new Geometry();
     for (let x = cx; x < cx + CHUNK; x++)
@@ -199,17 +309,26 @@ export class Island {
         const top = this.top(x, z),
           hash = Math.abs(Math.sin(x * 7.73 + z * 28.314) * 4356) % 1;
         let shade = 1;
-        for (let y = top; y >= 0; y--) {
+        for (let y = top; y >= this.bottom; y--) {
           const id = this.get(x, y, z);
           if (!id) continue;
           for (let f = 0; f < 6; f++) {
             const [dx, dy, dz] = faces[f][0];
+            if (f === 1 && y === this.bottom) continue;
             const near = this.get(x + dx, y + dy, z + dz);
             if (near && (near !== WATER || id === WATER)) continue;
-            const tile = id === 1 && f >= 2 ? 22 : id === 4 && f < 2 ? 23 : id;
+            const tile = id === 1 && f >= 2 ? 62 : id === 4 && f < 2 ? 63 : id;
             let l = shade * (0.965 + 0.06 * hash);
             if (f === 0 && id !== 7 && (this.solid(x + 1, y + 1, z) || this.solid(x, y + 1, z + 1)))
               l *= 0.82;
+            if (id === 17 || id === 30) l = 1.3;
+            else if (shade < 1 || y < 5) {
+              if (y < 4) l *= 0.69;
+              for (const [lx, ly, lz] of lights) {
+                const d2 = (x - lx) ** 2 + (y - ly) ** 2 + (z - lz) ** 2;
+                l = Math.max(l, 1.15 - d2 * 0.025);
+              }
+            }
             cells.face(f, x, y, z, 1, id === WATER && y === top ? 0.86 : 1, 1, [1, 1, 1], tile, l);
           }
           if (id !== WATER) shade = 0.73;
@@ -456,6 +575,7 @@ export class Island {
     }
   }
   animate(p, t, moving, heading, action, wave) {
+    this.stream(p);
     this.animateHero(this.player, p, t, moving, heading, action, wave);
     this.clouds.position.set(p.x + Math.sin(t * 0.03) * 4, 9, p.z);
     this.sun.position.set(p.x, 7, p.z);
@@ -476,7 +596,7 @@ export class Island {
   }
   floor(x, y, z) {
     while (
-      y > 0 &&
+      y > this.bottom &&
       !this.solid(Math.floor(x), Math.floor(y - 0.01), Math.floor(z)) &&
       this.get(Math.floor(x), Math.floor(y - 0.01), Math.floor(z)) !== WATER
     )

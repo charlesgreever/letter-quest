@@ -120,3 +120,33 @@ test('Meet chooses open ground without stacking players or crossing locked borde
   assert.ok(Math.hypot(spot.x - friend.x, spot.z - friend.z) >= 1.2);
   assert.notDeepEqual(spot, occupied);
 });
+
+test('walk, Meet and letters obey the southern border, including at cave depth', () => {
+  const underground = {
+    ...field,
+    bottom: -24,
+    get: (x, y) => (y <= -14 || y >= -7 ? 3 : 0),
+    top: () => 12,
+    solid: (x, y) => y <= -14 || y >= -7,
+    rules: {
+      regions: [
+        { start: 0, end: 96, north: 0, south: 48, words: 0 },
+        { start: 0, end: 96, north: 48, south: 96, words: 10 },
+      ],
+    },
+  };
+  const p = { ...landing(field, 32, 47), y: -13 };
+  let locked;
+  for (let i = 0; i < 10; i++)
+    step(underground, p, 0.03, { right: 0, forward: 1 }, false, 9, (r) => (locked = r.words));
+  assert.equal(locked, 10);
+  assert.ok(p.z < 48);
+  const sites = letterSites(underground, p, 8, 9);
+  assert.equal(sites.length, 8);
+  assert.ok(sites.every((l) => l.z < 48 && l.y === -13));
+  assert.ok(beside(underground, p, [], 9).z < 48);
+  assert.equal(aim(underground, p, 5).y, -14);
+  for (let i = 0; i < 10; i++)
+    step(underground, p, 0.03, { right: 0, forward: 1 }, false, 10, () => assert.fail());
+  assert.ok(p.z > 48);
+});

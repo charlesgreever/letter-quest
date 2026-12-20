@@ -19,7 +19,7 @@ const labels = {
   map: 'World map',
   guide: 'How to play',
   players: 'Players',
-  profiles: 'Choose player',
+  profiles: 'Player profiles',
 };
 const tabs = ['bag', 'craft', 'market', 'orders', 'gear'];
 
@@ -141,26 +141,42 @@ export function panels(game) {
       for (const [id, g] of Object.entries(rules.gear)) {
         const owned = s.gear.includes(id),
           locked = s.words < g.words;
+        const needs = Object.entries(g.needs || {});
         line(
-          icon(id),
+          id === 'vein' ? tile(25) : icon(id),
           g.name,
-          g.description + ' · ' + Math.min(g.words, s.words) + '/' + g.words + ' words',
+          g.description +
+            ' · ' +
+            Math.min(g.words, s.words) +
+            '/' +
+            g.words +
+            ' words' +
+            (owned ? '' : needs.map(([n, q]) => ' · ' + name(n) + ' ' + amount(n) + '/' + q).join('')),
           action(
             owned ? 'Owned' : locked ? 'Locked' : 'Buy ' + coins(g.price),
             trade('upgrade', id),
-            owned || locked || s.coins < g.price,
+            owned || locked || s.coins < g.price || needs.some(([n, q]) => amount(n) < q),
           ),
         );
       }
     } else if (current === 'map') {
       body.innerHTML =
-        '<p>Travel to a region or return to the village. Everyone’s words count toward new destinations.</p>';
-      rules.regions.forEach((r, i) => {
+        '<div id="atlas"><canvas aria-label="Island terrain and your position"></canvas><div><h3></h3><small></small><p></p></div></div>';
+      const { x, y, z } = game.p;
+      $('#atlas h3').textContent = regionAt(rules.regions, x, z).name;
+      $('#atlas small').textContent =
+        'X ' + Math.floor(x) + ' · Y ' + Math.floor(y) + ' · Z ' + Math.floor(z);
+      $('#atlas p').textContent =
+        y < 0
+          ? 'You’re underground. Travel to any open spot to return to the surface.'
+          : 'You’re the white arrow. Gold squares mark open travel spots. Spell together to open more.';
+      game.overview($('#atlas canvas'));
+      rules.regions.forEach((r) => {
         const locked = r.words > s.words;
         line(
-          tile([1, 13, 12][i]),
+          tile(r.tile),
           r.name,
-          ['Village, meadow and mine', 'Maples and amber ore', 'Snow and crystal caves'][i],
+          r.description,
           action(
             locked ? s.words + ' / ' + r.words + ' words' : 'Travel',
             () => {
@@ -196,7 +212,7 @@ export function panels(game) {
       const title = document.createElement('h3');
       title.textContent = p.name + (self ? ' (you)' : '');
       const location = document.createElement('small');
-      location.textContent = regionAt(rules.regions, p.x).name;
+      location.textContent = regionAt(rules.regions, p.x, p.z).name;
       detail.append(title, location);
       const button = self
         ? action('Wave', () => {
@@ -218,15 +234,24 @@ export function panels(game) {
       '<div id="exchange"></div><div id="roster"></div><form id="nickname"><label>Your nickname<input maxlength="16" autocomplete="off" placeholder="Use my island name"></label><button>Save name</button></form>';
     const input = $('#nickname input');
     input.value = profile.name;
-    $('#nickname').onsubmit = (event) => {
+    $('#nickname').onsubmit = async (event) => {
       event.preventDefault();
       const value = input.value.trim();
       if (!/^[\p{L}\p{N} -]*$/u.test(value)) {
         status('Use letters, numbers, spaces or dashes.');
         return;
       }
-      game.live.rename(value);
-      status('Nickname saved on this device.');
+      try {
+        await profile.rename(value, game);
+        game.live.rename(profile.name);
+        status(
+          profile.signedIn
+            ? 'Nickname saved. Use your original name to log in.'
+            : 'Nickname saved on this device.',
+        );
+      } catch (err) {
+        status(err.message);
+      }
     };
     roster();
   }
@@ -236,6 +261,7 @@ export function panels(game) {
       '<p>Follow the arrow to a gold letter. Get close and tap Mine (E or F). Find every letter to win coins. The light bulb points out the next one.</p>' +
       '<p>Mine outlined blocks to fill the bag. Choose a block and tap Build (Q or R) to put it against the outlined face. Look down to build at your feet.</p>' +
       '<p>Open your bag (B) to craft supplies and fill orders. Your blocks and coins are yours. Everyone shares the island, upgrades and area unlocks. Tap the region name (M) to travel.</p>' +
+      '<p>In Sun Mesa, Petal Glen and Starfall, follow the plank tracks under the timber arches. Mine copper, jade and opal to craft panels, mosaics and star lamps. Travel from the map to get back above ground.</p>' +
       '<p>Open Players (P) to trade with a friend, set a nickname, meet or wave (H). Check what you give and get before accepting. Choose a player on the title screen to change bags.</p>' +
       '<p id="stats"></p><label>Reading voice<select id="voice"></select></label>';
     $('#stats').textContent =
@@ -348,7 +374,7 @@ export function panels(game) {
         nav.append(b);
       }
     if (tab === 'guide') guide();
-    else if (tab === 'profiles') picker(body, status);
+    else if (tab === 'profiles') picker(body, status, game);
     else if (tab === 'players') playersPanel();
     else if (tab === 'lessons') lessons();
     else controls();

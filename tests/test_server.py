@@ -173,7 +173,7 @@ class ApiTests(unittest.TestCase):
             terrain = gzip.decompress(resp.read())
         self.assertEqual(len(terrain), size * size * rules["height"])
         for region in rules["regions"]:
-            pos = region["x"] + size * region["z"]
+            pos = region["x"] + size * (region["z"] - size * rules["bottom"])
             self.assertTrue(terrain[pos + 8 * size * size])
             self.assertFalse(any(terrain[pos + 9 * size * size::size * size]))
 
@@ -307,15 +307,65 @@ class ApiTests(unittest.TestCase):
         _, first = self._json("POST", "/api/world", dict(action, revision=6, item=4, amount=1))
         self.assertEqual(first["inventory"]["4"], 1)
         self.assertIsNone(first["chest"])
-        self.assertEqual(first["edits"], old["edits"])
+        self.assertEqual(first["edits"], {str(self.srv.terrain.index(55, 0, 0)): 2})
         self.assertEqual(first["words"], 3)
         self.assertEqual(first["gear"], ["pick"])
         self.assertEqual(self._json("POST", "/api/world", dict(action, revision=7))[0], 400)
 
+    def test_register_existing_player_login_on_new_device_logout_and_restart(self):
+        guest = "a" * 32
+        self._json("POST", "/api/world", dict(type="word", word="red", revision=0))
+        _, bag = self._json("POST", "/api/world", dict(type="sell", item=8, revision=1))
+        sign = dict(type="register", login="Red Fox", pin="0876")
+        code, saved = self._json("POST", "/api/profile", sign)
+        self.assertEqual(code, 200)
+        self.assertEqual(self._json("GET", "/api/world", player=guest)[0], 401)
+        self.assertEqual(self._json("POST", "/api/profile", dict(sign, login="Other"))[0], 401)
+        self.assertEqual(self._json("POST", "/api/profile", dict(sign, login="RED fox"), player="b"*32)[0], 400)
+        session = saved["session"]
+        self.assertEqual(self._json("GET", "/api/world", player=session)[1]["world"], bag)
+        changed = self._json("POST", "/api/profile", dict(type="rename", name="Scout"), player=session)[1]
+        self.assertEqual(changed["account"], dict(name="Scout", login="Red Fox"))
+        db = (Path(self.tmp.name) / "profiles.json").read_text()
+        for secret in [guest, session, '"0876"']:
+            self.assertNotIn(secret, db)
+        self.assertEqual(self._json("POST", "/api/profile", dict(type="logout"), player=session)[0], 200)
+        self.assertEqual(self._json("GET", "/api/world", player=session)[0], 401)
+        self.srv = _load_server(Path(self.tmp.name))
+        login = dict(sign, type="login", login="red FOX")
+        self.assertEqual(self._json("POST", "/api/profile", dict(login, pin="0000"), player=None)[0], 401)
+        code, other = self._json("POST", "/api/profile", login, player=None)
+        self.assertEqual(code, 200)
+        self.assertNotEqual(other["session"], session)
+        snapshot = self._json("GET", "/api/world", player=other["session"])[1]
+        self.assertEqual(snapshot["world"], bag)
+        self.assertEqual(snapshot["account"], changed["account"])
+        self.assertNotIn("verifier", json.dumps(snapshot))
+        self.assertIsNone(self._json("GET", "/api/world", player=None)[1]["account"])
+        self.assertEqual(self._json("GET", "/api/world", player="b"*32)[1]["world"]["coins"], 0)
+
+    def test_profile_validation_family_pin_and_throttling(self):
+        self.srv.PIN = "5678"
+        sign = dict(type="register", login="Robin", pin="1234")
+        self.assertEqual(self._json("POST", "/api/profile", sign)[0], 403)
+        for bad in [dict(login=""), dict(login="<a>"), dict(pin=4123), dict(pin="123"), dict(pin="abcd")]:
+            self.assertEqual(self._json("POST", "/api/profile", dict(sign, **bad), pin="5678")[0], 400)
+        for i in range(7):
+            code, _ = self._json("POST", "/api/profile", dict(sign, type="login"), pin="5678")
+            self.assertEqual(code, 401 if i < 6 else 429)
+
+    def test_broken_profiles_cannot_unlock_guest_access_or_be_replaced(self):
+        path = Path(self.tmp.name) / 'profiles.json'
+        path.write_text('{bad')
+        self.assertEqual(self._json("GET", "/api/world")[0], 500)
+        sign = dict(type="register", login="Robin", pin="1234")
+        self.assertEqual(self._json("POST", "/api/profile", sign)[0], 500)
+        self.assertEqual(path.read_text(), '{bad')
+
     def test_bad_actions_leave_world_unchanged(self) -> None:
         before = self._json("GET", "/api/world")
         for action in [dict(type="word", word=""), dict(type="sell", item=3),
-                       dict(type="mine", x=-1, y=8, z=4), dict(type="mine", x=48, y=0, z=34),
+                       dict(type="mine", x=-1, y=8, z=4), dict(type="mine", x=48, y=self.srv.terrain.BOTTOM, z=34),
                        dict(type="build", x=48, y=8, z=34, item=2),
                        dict(type="build", x=48, y=9, z=34, item=11)]:
             with self.subTest(action=action):

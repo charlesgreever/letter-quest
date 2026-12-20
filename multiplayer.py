@@ -25,10 +25,10 @@ def read_pose(raw):
     if not isinstance(raw, dict):
         raise ValueError("Missing position.")
     pose = {}
-    for key, limit in (("x", terrain.SIZE), ("y", terrain.HEIGHT + 4), ("z", terrain.SIZE),
+    for key, limit in (("x", terrain.SIZE), ("y", terrain.HEIGHT + terrain.BOTTOM + 4), ("z", terrain.SIZE),
                        ("heading", math.tau)):
         value = raw.get(key)
-        low = -math.tau if key == "heading" else 0
+        low = -math.tau if key == "heading" else terrain.BOTTOM if key == "y" else 0
         if type(value) not in (int, float) or not low <= value < limit:
             raise ValueError("Invalid position.")
         pose[key] = value
@@ -134,6 +134,12 @@ class Room:
         member = self.members.pop(token)
         if member.offer:
             self._finish(member.offer, "Trade canceled. Your friend left.")
+
+    def remove_profile(self, profile):
+        with self.changed:
+            for token, member in list(self.members.items()):
+                if member.profile == profile:
+                    self.leave(token)
 
     def leave(self, token):
         with self.changed:

@@ -6,7 +6,7 @@ import { panels } from './panels.js';
 import { inputs } from './controls.js';
 import { sound } from './audio.js';
 import { multiplayer } from './live.js';
-import { playerHeaders, startProfile } from './profiles.js';
+import { playerHeaders, startProfile, showProfile, expired } from './profiles.js';
 
 const $ = (s) => document.querySelector(s);
 const game = {
@@ -48,6 +48,7 @@ function notice(msg, ms = 1900) {
 }
 async function get(path) {
   const response = await fetch(path, { headers: path === '/api/world' ? playerHeaders : {} });
+  if (response.status === 401) expired();
   if (!response.ok) throw new Error('Could not read ' + path);
   return response.json();
 }
@@ -57,9 +58,10 @@ game.write = async (path, method, data) => {
     if (!pin) throw new Error('A PIN is needed to save.');
   }
   const headers = { 'Content-Type': 'application/json' };
-  if (path === '/api/world' || path === '/api/trade') Object.assign(headers, playerHeaders);
+  if (['/api/world', '/api/trade', '/api/profile'].includes(path)) Object.assign(headers, playerHeaders);
   if (pin) headers['X-Letter-Quest-Pin'] = pin;
   const r = await fetch(path, { method, headers, body: JSON.stringify(data) });
+  if (r.status === 401 && !['register', 'login'].includes(data.type)) expired();
   if (r.status === 403) {
     pin = '';
     throw new Error(
@@ -124,6 +126,7 @@ async function refreshWorld() {
   refreshing = true;
   try {
     const r = await fetch('/api/world?since=' + game.state.revision, { headers: playerHeaders });
+    if (r.status === 401) return expired();
     if (r.status === 204) return;
     if (!r.ok) throw new Error();
     sync(await r.json());
@@ -375,9 +378,14 @@ game.hit = async (type) => {
   busy = true;
   try {
     const id = type === 'build' ? game.selected : [1, 19].includes(target.id) ? 2 : target.id;
+    const before = game.state.inventory[id] || 0;
     await game.change({ type, x, y, z, item: id });
     game.chime(type === 'mine' ? 144 : 239);
-    notice((type === 'mine' ? '+1 ' : 'Built • ') + rules.materials[id][0], 800);
+    notice(
+      (type === 'mine' ? '+' + (game.state.inventory[id] - before) + ' ' : 'Built • ') +
+        rules.materials[id][0],
+      800,
+    );
   } catch (e) {
     notice(e.message);
   } finally {
@@ -459,7 +467,7 @@ function frame() {
     step(map, p, dt, input, game.state.gear.includes('boots'), game.state.words, (r) => {
       notice('Spell ' + (r.words - game.state.words) + ' more to enter ' + r.name, 1200);
     });
-    const r = regionAt(rules.regions, p.x);
+    const r = regionAt(rules.regions, p.x, p.z);
     if (region !== r.name) {
       region = r.name;
       $('#region').innerHTML = icon('map') + region;
@@ -488,6 +496,7 @@ async function start() {
     get('/api/words').catch(() => null),
     get('/api/voices').catch(() => ({ voices: [{ id: 'teacher', label: 'Teacher' }] })),
   ]);
+  showProfile(initial.account);
   rules = game.rules = initial.rules;
   if (terrain.byteLength !== rules.size ** 2 * rules.height) throw new Error('Island data unavailable.');
   game.pin = initial.pin;
@@ -500,6 +509,7 @@ async function start() {
     : (shared?.words ?? JSON.parse(localStorage.getItem('lq_words') || '[]'));
   sound(game);
   map = new Island($('#game'), rules, new Uint8Array(terrain));
+  game.overview = (canvas) => map.overview(canvas, p, game.state.words);
   sync(initial.world, true);
   readInput = inputs(game);
   game.live = multiplayer(game, map, {
@@ -525,7 +535,12 @@ async function start() {
   map.engine.runRenderLoop(frame);
   setInterval(refreshWorld, 2400);
   document.addEventListener('visibilitychange', refreshWorld);
-  if (location.hash === '#play' || new URLSearchParams(location.search).get('play') === '1') play();
+  if (sessionStorage.getItem('lq_signin')) {
+    sessionStorage.removeItem('lq_signin');
+    game.ui.open('profiles');
+    notice('Log in again to open your saved bag.');
+  } else if (location.hash === '#play' || new URLSearchParams(location.search).get('play') === '1')
+    play();
 }
 start().catch((e) => {
   console.error(e);

@@ -3,9 +3,11 @@ import gzip
 import math
 import random
 
-SIZE, HEIGHT, SEA = 96, 36, 5
+SIZE, HEIGHT, BOTTOM, SEA = 192, 80, -24, 5
+OLD_SIZE, OLD_HEIGHT = 96, 36
 (AIR, GRASS, DIRT, ROCK, LOG, LEAF, SAND, WATER, BOARD, BRICK, AMBER, CRYSTAL,
  SNOW, MAPLE, PINE, ROOF, PLASTER, GLASS, TIMBER, PATH, GOLD, TEAL) = range(22)
+CLAY, BLOOM, BASALT, COPPER, JADE, OPAL, PLATE, MOSAIC, STAR, CACTUS = range(22, 32)
 # Block IDs are part of the save format. Append new materials at the end.
 MATERIALS = [
     ("Air", "ffffff"), ("Grass", "8ace47"), ("Dirt", "ad7248"), ("Stone", "929caa"),
@@ -14,23 +16,51 @@ MATERIALS = [
     ("Snow", "effbff"), ("Maple", "ff862b"), ("Pine", "198264"), ("Red tiles", "d54b36"),
     ("Limestone", "ffe3b5"), ("Lantern", "ffdb59"), ("Timber", "673f31"),
     ("Trail", "e2b66c"), ("Gold", "ffba2e"), ("Blue tiles", "168894"),
+    ("Red clay", "c35d3a"), ("Blossom", "ff95bc"), ("Basalt", "423956"),
+    ("Copper", "f58948"), ("Jade", "48e695"), ("Opal", "c981ff"),
+    ("Copper panels", "cc6939"), ("Jade mosaic", "149c82"), ("Star lamp", "94f6ff"),
+    ("Cactus", "45935a"),
 ]
 REGIONS = [
-    dict(name="Willow Vale", start=28, end=68, words=0, x=48, z=32),
-    dict(name="Amber Woods", start=0, end=28, words=3, x=19, z=44),
-    dict(name="Frost Peaks", start=68, end=SIZE, words=7, x=77, z=44),
+    dict(name="Willow Vale", start=28, end=68, north=0, south=96, words=0, x=48, z=32,
+         tile=GRASS, description="Village, meadow and mine"),
+    dict(name="Amber Woods", start=0, end=28, north=0, south=96, words=3, x=19, z=44,
+         tile=MAPLE, description="Maples and amber ore"),
+    dict(name="Frost Peaks", start=68, end=96, north=0, south=96, words=7, x=77, z=44,
+         tile=SNOW, description="Snow and crystal caves"),
+    dict(name="Sun Mesa", start=96, end=192, north=0, south=96, words=10, x=110, z=44,
+         tile=CLAY, description="Red rock spires and copper mines", ore=COPPER),
+    dict(name="Petal Glen", start=0, end=96, north=96, south=192, words=14, x=14, z=140,
+         tile=BLOOM, description="Blossom groves and jade caverns", ore=JADE),
+    dict(name="Starfall", start=96, end=192, north=96, south=192, words=18, x=110, z=140,
+         tile=OPAL, description="Basalt needles and opal vaults", ore=OPAL),
 ]
 
 
-def region(x):
-    return next(r for r in REGIONS if r["start"] <= x < r["end"])
+def region(x, z):
+    return next(r for r in REGIONS if r["start"] <= x < r["end"] and r["north"] <= z < r["south"])
 
 
 def index(x, y, z):
-    return x + (z + y * SIZE) * SIZE
+    return x + (z + (y - BOTTOM) * SIZE) * SIZE
 
 
-def generate():
+def old_index(key):
+    """Map an original world edit to the identical (x, y, z) in the expanded array."""
+    if not 0 <= key < OLD_SIZE ** 2 * OLD_HEIGHT:
+        raise ValueError("Invalid original island index")
+    row, x = divmod(key, OLD_SIZE)
+    y, z = divmod(row, OLD_SIZE)
+    return index(x, y, z)
+
+
+def original_island():
+    # Keep the original extents and RNG sequence stable for existing builds.
+    SIZE, HEIGHT = OLD_SIZE, OLD_HEIGHT
+
+    def index(x, y, z):
+        return x + (z + y * SIZE) * SIZE
+
     rng = random.Random(317)
     cells = bytearray(SIZE * SIZE * HEIGHT)
 
@@ -156,6 +186,165 @@ def generate():
     for x in (43, 53):
         fill(x, 9, 40, 1, 2, 1, ROCK if x == 43 else LOG)
         put(x, 11, 40, GLASS)
+    return bytes(cells)
+
+
+def generate():
+    cells = bytearray(SIZE * SIZE * HEIGHT)
+    old = original_island()
+    for offset in range(0, len(old), OLD_SIZE):
+        dest = old_index(offset)
+        cells[dest:dest + OLD_SIZE] = old[offset:offset + OLD_SIZE]
+    cells[:index(0, 0, 0)] = bytes([ROCK]) * index(0, 0, 0)
+    rng = random.Random(786)
+
+    def put(x, y, z, block):
+        if 0 <= x < SIZE and 0 <= z < SIZE and BOTTOM < y < HEIGHT + BOTTOM:
+            cells[index(x, y, z)] = block
+
+    def pillar(x, z, low, high, block):
+        for y in range(low, high + 1):
+            put(x, y, z, block)
+
+    def grove(x, z, h, ore):
+        if ore == COPPER:
+            pillar(x, z, h+1, h+5, CACTUS)
+            for side, y in [(-1, 2), (1, 3)]:
+                pillar(x+side, z, h+y, h+y+1, CACTUS)
+        elif ore == JADE:
+            pillar(x, z, h+1, h+6, LOG)
+            for dy, r in enumerate((2, 3, 3, 2, 1)):
+                for dx in range(-r, r+1):
+                    for dz in range(-r, r+1):
+                        if dx*dx + dz*dz <= r*r+1:
+                            put(x+dx, h+5+dy, z+dz, BLOOM if rng.random() > .12 else LEAF)
+        else:
+            height = rng.randint(5, 19)
+            for dx in range(-2, 3):
+                for dz in range(-2, 3):
+                    tip = h + height - (dx*dx + dz*dz)*3
+                    if tip > h:
+                        pillar(x+dx, z+dz, h-2, tip, BASALT)
+                        put(x+dx, tip+1, z+dz, OPAL if abs(dx)+abs(dz) < 2 else TEAL)
+            put(x, h+height+2, z, STAR)
+
+    def landscape(r):
+        ox, oz, ore = r['start'], r['north'], r['ore']
+        for u in range(96):
+            for v in range(96):
+                x, z = u + ox, v + oz
+                wave = math.sin(u*.18) * 1.8 + math.cos(v*.22)*1.7 + math.sin((u+v)*.11)
+                ridge = max(0, math.sin(u*.15) * math.cos(v*.13))
+                h = round(10 + wave + ridge * (19 if ore == COPPER else 10))
+                edge = min(u, v, 95-u, 95-v)
+                if ore == COPPER and h > 13:
+                    h = 15 + (h - 13) // 3 * 3
+                if ore == JADE and abs(v - 23 - 5*math.sin(u*.15)) < 4:
+                    h = 4
+                h = max(2, min(h, edge * 2))
+                # A flat approach leads under the ridge into each mine.
+                if abs(v-44) <= 9 and 5 <= u <= 30:
+                    h = 8
+                if 31 <= u <= 48 and abs(v-44) < 12:
+                    h = max(h, 17 - abs(v-44)//2 + round(2*math.sin(u*.73)))
+                top = {COPPER: CLAY, JADE: GRASS, OPAL: BASALT}[ore]
+                pillar(x, z, 0, h-3, {COPPER: CLAY, JADE: ROCK, OPAL: BASALT}[ore])
+                pillar(x, z, h-2, h-1, DIRT if ore == JADE else top)
+                put(x, h, z, SAND if h <= SEA+1 else top)
+                pillar(x, z, h+1, SEA, WATER)
+                if ore == COPPER and h >= 15:
+                    for y in range(11, h-1, 5):
+                        put(x, y, z, SAND)
+                        put(x, y+1, z, CLAY)
+                if (edge > 5 and h > 6 and abs(v-44) > 10 and
+                        rng.random() < (.028 if ore == JADE else .013)):
+                    grove(x, z, h, ore)
+        # Small landmarks frame the entrance without blocking the path.
+        for u, v in [(18, 37), (21, 51), (27, 37), (30, 51)]:
+            grove(ox+u, oz+v, 8, ore)
+        for dx in range(-14, 14):
+            for dz in (-1, 0, 1):
+                put(r['x']+dx, 8, r['z']+dz, PATH if dx >= -10 else BOARD)
+
+    def cavern(cx, cy, cz, ore):
+        for dx in range(-10, 11):
+            for dz in range(-10, 11):
+                d = math.hypot(dx, dz)
+                if d > 9.8 + math.sin(dx*.7 + dz):
+                    continue
+                x, z = cx+dx, cz+dz
+                high = cy+int(5 + (10-d)*.75 + math.sin(dx)*1.3)
+                pillar(x, z, cy+1, high, AIR)
+                if d > 5 and abs(dz) > 2 and abs(dx) > 2 and rng.random() < .18:
+                    pillar(x, z, cy+1, cy+rng.randint(1, 5), ore)
+                if rng.random() < .14:
+                    put(x, high+1, z, ore)
+                if rng.random() < .04:
+                    put(x, cy, z, STAR)
+
+    def mine(r):
+        x, z, ore = r['x']+13, r['z'], r['ore']
+        # Each entrance uses local stone, a distinct roof and a sample of the seam.
+        trim, wall, light = {COPPER: (PLATE, BRICK, GLASS), JADE: (MOSAIC, TIMBER, GLASS),
+                             OPAL: (TEAL, BASALT, STAR)}[ore]
+        for side in (-1, 1):
+            for dx in (1, 2, 3):
+                for dz in (3, 4):
+                    pillar(x+dx, z+side*dz, 9, 14, wall)
+            for dz in (3, 4):
+                put(x+1, 10, z+side*dz, trim)
+                put(x+1, 13, z+side*dz, trim)
+            put(x+1, 12, z+side*3, light)
+            for dz in (5, 6):
+                pillar(x, z+side*dz, 9, 15-dz, ore)
+        for dz in range(-5, 6):
+            peak = {COPPER: 1 if abs(dz) < 3 else 0, JADE: int(abs(dz) == 5),
+                    OPAL: 4-abs(dz)}[ore]
+            for dx in range(1, 5):
+                pillar(x+dx, z+dz, 15, 15+peak, trim)
+            if peak >= 1:
+                put(x+1, 16, z+dz, ore)
+        put(x+1, 15, z, light)
+        cavern(x+57, -15, z, ore)
+        # Two blocks of tread per step. Keep the center clear all the way to the vault.
+        for i in range(58):
+            y = 8 - min(23, max(0, (i-6)//2))
+            for dz in range(-3, 4):
+                if abs(dz) < 3:
+                    pillar(x+i, z+dz, y+1, y+6, AIR)
+                    put(x+i, y, z+dz, BOARD if abs(dz) == 1 else ROCK)
+                elif i >= 9 and i % 6 in (3,4):
+                    pillar(x+i, z+dz, y+1, y+2, ore)
+                if i % 8 == 6:
+                    if abs(dz) == 3:
+                        pillar(x+i, z+dz, y+1, y+5, TIMBER)
+                    put(x+i, y+6, z+dz, TIMBER)
+            if i % 8 == 6:
+                put(x+i, y+5, z, light)
+        for i, side in [(24, -1), (40, 1), (56, -1)]:
+            y = 8 - min(23, (i-6)//2)
+            for j in range(2, 24):
+                for dx in range(-2, 3):
+                    pillar(x+i+dx, z+j*side, y+1, y+5, AIR)
+                    if dx == 0 and j % 6 == 4:
+                        put(x+i, y, z+j*side, GLASS)
+            cavern(x+i, y, z+24*side, ore)
+
+    for r in REGIONS[3:]:
+        landscape(r)
+    # Veins lie below the old build limit too. Richer materials stay in their own regions.
+    for r, ore in zip(REGIONS, (ROCK, AMBER, CRYSTAL, COPPER, JADE, OPAL)):
+        for _ in range((r['end']-r['start'])*10):
+            x = rng.randrange(r['start']+2, r['end']-2)
+            z = rng.randrange(r['north']+2, r['south']-2)
+            y = rng.randrange(BOTTOM+1, -1)
+            for dx in (-1, 0, 1):
+                put(x+dx, y, z, ore)
+                put(x+dx, y+1, z+rng.choice((-1, 0, 1)), ore)
+    for r in REGIONS[3:]:
+        mine(r)
+    for cx, cz, ore in [(48, 43, ROCK), (14, 63, AMBER), (76, 73, CRYSTAL)]:
+        cavern(cx, -17, cz, ore)
     return bytes(cells)
 
 

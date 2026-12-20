@@ -84,7 +84,7 @@ class LiveTests(unittest.TestCase):
         move = dict(type="move", token=first["token"], pose=pose(42))
         self.assertEqual(self.post(move, pin="bad").status, 403)
         self.assertEqual(self.post(dict(move, token="unknown")).status, 410)
-        for bad in (pose(-1), pose(96), pose(float("nan")), pose(wave=-1), {}, None):
+        for bad in (pose(-1), pose(server.terrain.SIZE), pose(float("nan")), pose(wave=-1), {}, None):
             self.assertEqual(self.post(dict(move, pose=bad)).status, 400)
         self.assertEqual(self.post(dict(move, name="<b>")).status, 400)
         _, other = self.join("Finch", B)
@@ -215,3 +215,23 @@ class LiveTests(unittest.TestCase):
         self.assertIsNone(server.ROOM.snapshot(b["token"], None)["offer"])
         self.assertEqual(self.trade(b, B, "accept", id=offer["id"]), 400)
         self.assertEqual(self.world(B)["revision"], 0)
+
+    def test_signed_in_players_can_trade_and_recover_the_result_on_another_device(self):
+        def session(name, key, kind):
+            data = dict(type=kind, login=name, pin="3141")
+            with self.post(data, "/api/profile", player=key) as response:
+                self.assertEqual(response.status, 200)
+                return json.load(response)["session"]
+
+        first = session("Ivy", A, "register")
+        second = session("Mint", B, "register")
+        _, a = self.join("Other name", first)
+        _, b = self.join("", second)
+        self.assertEqual([p["name"] for p in b["players"]], ["Ivy", "Mint"])
+        self.assertNotIn(first, json.dumps(b))
+        self.assertEqual(self.trade(a, first, "offer", to=b["you"], give=dict(item=8, amount=2)), 200)
+        offer = server.ROOM.snapshot(b["token"], None)["offer"]
+        self.assertEqual(self.trade(b, B, "accept", id=offer["id"]), 401)
+        self.assertEqual(self.trade(b, second, "accept", id=offer["id"]), 200)
+        self.assertEqual(self.world(session("Mint", C, "login"))["inventory"]["8"], 10)
+        self.assertEqual(self.world(first)["inventory"]["8"], 6)

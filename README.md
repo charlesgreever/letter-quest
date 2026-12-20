@@ -1,6 +1,6 @@
 # Letter Quest
 
-Letter Quest is a spelling adventure for early readers. Explore a 96 × 96 block island, collect glowing letters, build with mined materials and fill orders for the village. The Python server keeps one shared world for the household. The game runs in a browser with WebGL and uses a locally bundled Babylon.js engine.
+Letter Quest is a spelling adventure for early readers. Explore a 192 × 192 block world, collect glowing letters, build with mined materials and fill orders for the village. The Python server keeps one shared world for the household. The game runs in a browser with WebGL and uses a locally bundled Babylon.js engine.
 
 ## Play on your home network
 
@@ -24,6 +24,15 @@ python3 server.py
 
 The server defaults to all interfaces on port 8080. Set `HOST=127.0.0.1` to play on just this computer. `PORT` changes the port and `DATA_DIR` changes the save directory. The container includes eSpeak NG. Without it, the game tries the browser's English voice.
 
+## Take your bag to another device
+
+1. On the device you already play on, tap the player button above **Play**. If several people share this browser, open **Players on this device** and choose the player whose bag you want to keep.
+2. Choose **Create login**. Check the player and coin balance. Enter a unique player name and a 4–8 digit player PIN, repeat it and choose **Save this player**. This links the selected bag to the login. Any other local players keep their own bags.
+3. Return to the title screen before moving to another device. On the other device, open the same home server and choose **Log in**. Enter your player name and PIN. The same player can play on one device at a time.
+4. On a shared device, tap the signed-in name above **Play** and choose **Log out** when finished. Signing in on a new device leaves any local bags on that device intact.
+
+Each tab remembers its login until logout, tab close, server restart or 24 hours. The player PIN is separate from the optional family PIN. Changing your nickname changes the name friends see and keeps your original login name. Use a PIN just for the game. The default LAN connection uses plain HTTP. There is no self-service PIN reset.
+
 ## First adventure
 
 1. Press **Play**. The sign shows a word. Follow the arrow to a gold letter and press **Mine** when the letter is in reach. Use the light bulb for a hint or the speaker to hear the word again.
@@ -38,6 +47,12 @@ The server defaults to all interfaces on port 8080. Set `HOST=127.0.0.1` to play
 | 3 | Amber Woods, west | Mine amber and craft lanterns |
 | 5 | Trail boots, 22 coins | Walk faster and jump higher |
 | 7 | Frost Peaks, east | Mine crystal and craft blue tiles |
+| 10 | Sun Mesa | Mine copper and shape panels with red clay |
+| 10 | Vein pick, 24 coins plus 4 copper panels and 1 crystal | Mine up to eight blocks of connected natural ore in one swing |
+| 14 | Petal Glen | Craft jade mosaics with jade and copper panels |
+| 18 | Starfall | Combine opal, jade mosaic and basalt to make star lamps |
+
+The three new travel spots face mine entrances. Follow the plank tracks down, look for side passages and bring ore back to the village. Place lamps to brighten nearby blocks. In the world map, the white arrow shows your position and gold squares show open destinations. Travel to get back to the surface from any depth. The build space spans 80 layers, including 24 new layers under the original island.
 
 | Action | Keyboard or mouse | Touch |
 | --- | --- | --- |
@@ -59,7 +74,7 @@ Open the same server address on each device and press **Play**. Up to eight play
 
 Everyone can mine and build together. Each reader has their own letter hunt, bag and coins. New players start with eight dirt blocks, eight planks and zero coins. Mining adds blocks to your bag. Building, crafting, shopping and deliveries use your supplies. The player who fills a village order gets the reward. Everyone shares the terrain, word count, area unlocks, purchased gear and completed orders.
 
-**Sharing a device** — Tap the name above **Play** to add or switch players. Changing your nickname in **Players** keeps your bag. The server saves the balances and the browser remembers each profile's private key. Use the same browser and server address to return to your bag. Clearing site data loses access to those profiles. Anyone who shares that browser can switch between its profiles.
+**Local play** — You can keep playing without a login. The browser keeps the key for each local player. Create a login before clearing site data or changing browsers to keep access to the same bag.
 
 **Trading** — Open **Players → Trade** next to a friend. Choose the block or coins to give and what you want back. Select **Nothing · gift** to give something away. Your friend can tap **Trade!** to review both amounts and accept or decline. You can cancel a pending offer. Items stay in each bag until acceptance, when the server checks both balances and saves the exchange in one step.
 
@@ -67,7 +82,7 @@ Each player can have one pending offer. A disconnect cancels it. A lost connecti
 
 ## Shared saves
 
-The server saves the island and each player's inventory and coins in `data/world.json`. Changes appear on other active devices within a few seconds. If two changes conflict, the server keeps the first one and the second device refreshes. Retry that action on the updated island.
+The server saves the island and each player's inventory and coins in `data/world.json`. It stores login names, nicknames and salted player PIN hashes in `data/profiles.json`. Keep both files together when backing up or restoring. Older worlds retain the original coordinates of each block. The server converts saved edit indices to the expanded layout on the first successful world write. Changes appear on other active devices within a few seconds. If two changes conflict, the server keeps the first one and the second device refreshes. Retry that action on the updated island.
 
 When upgrading from a shared inventory, open **Bag → Shared chest**. Choose how much of each old supply to take. The chest is shared, and it disappears once empty. The first successful save writes the new format. Back up the data directory before upgrading.
 
@@ -89,11 +104,12 @@ The 75 bundled sets follow UFLI Foundations Home Practice (All First Grade), cov
 
 The game and Python tests require no package installation. Run the server tests with `python3 -m unittest discover -s tests`. With Node.js 20+ installed, `npm test` runs both the gameplay and server suites. The server tests use temporary data directories and local sockets.
 
+- `profiles.py` links existing bags to household logins and manages temporary sessions.
 - `terrain.py` generates the base island. Block IDs and coordinates are persistent save data.
 - `adventure.py` handles inventory, trade, upgrades, rewards and world edits.
 - `server.py` serves the game, lessons, speech and world APIs.
 - `multiplayer.py` and `public/live.js` exchange live player updates over the game port. If you use a reverse proxy, disable response buffering for `/api/live`.
-- `public/island.js` renders exposed faces in 16 × 16 chunks. Edits rebuild only affected chunks.
+- `public/island.js` renders exposed faces in 16 × 16 chunks. The browser loads nearby geometry as you travel and rebuilds affected chunks after edits.
 - `public/game.js` coordinates play and server synchronization. Movement, controls, quests, sound and menus are separate modules.
 - `public/vendor/` contains the engine, local fonts and licenses. To rebuild these assets after dependency changes, run `npm ci` and `npm run vendor`.
 

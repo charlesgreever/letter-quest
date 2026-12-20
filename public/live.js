@@ -34,7 +34,13 @@ export function beside(map, friend, others, words, offset = 0) {
     const [dx, dz] = spots[(i + offset) % spots.length];
     const x = Math.floor(friend.x) + dx,
       z = Math.floor(friend.z) + dz;
-    if (x < 0 || z < 0 || x >= map.size || z >= map.size || regionAt(map.rules.regions, x).words > words)
+    if (
+      x < 0 ||
+      z < 0 ||
+      x >= map.size ||
+      z >= map.size ||
+      regionAt(map.rules.regions, x, z).words > words
+    )
       continue;
     if (others.some((p) => Math.hypot(p.x - x - 0.5, p.z - z - 0.5) < 1.2)) continue;
     for (const y of [Math.floor(friend.y), Math.floor(friend.y) + 1, Math.floor(friend.y) - 1]) {
@@ -80,7 +86,6 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
     },
     rename(value) {
       preferred = value.trim();
-      profile.rename(preferred);
       if (connection) connection.name = preferred;
     },
     meet(id) {
@@ -174,7 +179,8 @@ export function multiplayer(game, map, { pose, pin, worldChanged, relocate, noti
         (p, i) =>
           p.name !== live.players[i].name ||
           p.id !== live.players[i].id ||
-          regionAt(map.rules.regions, p.x) !== regionAt(map.rules.regions, live.players[i].x),
+          regionAt(map.rules.regions, p.x, p.z) !==
+            regionAt(map.rules.regions, live.players[i].x, live.players[i].z),
       );
     live.me = me;
     live.players = packet.players;

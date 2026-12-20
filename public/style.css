@@ -1015,3 +1015,51 @@ output {
     justify-content: center;
   }
 }
+#loginTabs {
+  margin: 0 0 18px;
+}
+#loginTabs button,
+#signIn button {
+  flex: 1;
+  width: 100%;
+}
+#loginTabs .on {
+  background: #243b55;
+  color: white;
+}
+#signIn input {
+  font-size: 16px;
+}
+#signIn button {
+  margin: 3px 0 10px;
+}
+#atlas {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+#atlas canvas {
+  width: min(34vw, 180px);
+  height: auto;
+  image-rendering: pixelated;
+  border: 3px solid var(--edge);
+  border-radius: 12px;
+}
+#atlas small {
+  display: block;
+  margin: 6px 0;
+  color: #50627a;
+}
+#atlas p {
+  margin: 0;
+  font-size: 14px;
+}
+@media (max-width: 450px) {
+  #atlas {
+    gap: 10px;
+  }
+  #atlas p {
+    font-size: 12px;
+  }
+}

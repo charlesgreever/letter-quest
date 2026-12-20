@@ -1,5 +1,6 @@
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const regionAt = (regions, x) => regions.find((r) => x >= r.start && x < r.end);
+export const regionAt = (regions, x, z) =>
+  regions.find((r) => x >= r.start && x < r.end && z >= (r.north ?? 0) && z < (r.south ?? Infinity));
 const cellsAround = [-0.27, 0.27];
 
 export function intersects(p, x, y, z) {
@@ -13,7 +14,7 @@ export function blocked(map, x, y, z) {
     for (const dz of cellsAround) {
       const i = Math.floor(x + dx),
         j = Math.floor(z + dz);
-      if (i < 0 || j < 0 || i >= map.size || j >= map.size || y < 1) return true;
+      if (i < 0 || j < 0 || i >= map.size || j >= map.size || y < (map.bottom ?? 0) + 1) return true;
       for (let k = Math.floor(y + 0.001); k <= Math.floor(y + 1.83); k++)
         if (map.solid(i, k, j)) return true;
     }
@@ -39,8 +40,10 @@ export function step(map, p, dt, input, boots, words, locked) {
   const speed = ((boots ? 7.3 : 5.25) * dt) / amount;
   const dx = (Math.cos(p.yaw) * right + Math.sin(p.yaw) * forward) * speed;
   const dz = (Math.cos(p.yaw) * forward - Math.sin(p.yaw) * right) * speed;
-  const next = regionAt(map.rules.regions, p.x + dx);
   function move(x, z) {
+    const next = regionAt(map.rules.regions, x, z);
+    if (!next) return;
+    if (next.words > words) return locked(next);
     if (blocked(map, x, p.y, z)) {
       if (!p.grounded || blocked(map, x, p.y + 1, z) || blocked(map, p.x, p.y + 1, p.z)) return;
       p.y += 1;
@@ -48,8 +51,7 @@ export function step(map, p, dt, input, boots, words, locked) {
     p.x = x;
     p.z = z;
   }
-  if (next && next.words > words) locked(next);
-  else if (dx) move(p.x + dx, p.z);
+  if (dx) move(p.x + dx, p.z);
   if (dz) move(p.x, p.z + dz);
   if (jump && p.grounded) {
     p.vy = boots ? 10.8 : 8.8;
@@ -85,7 +87,7 @@ export function aim(map, p, reach) {
     const x = Math.floor(p.x + Math.sin(p.yaw) * flat * t),
       z = Math.floor(p.z + Math.cos(p.yaw) * flat * t);
     const y = Math.floor(p.y + 1.48 - Math.sin(tilt) * t);
-    if (x < 0 || z < 0 || x >= map.size || z >= map.size || y < 0) break;
+    if (x < 0 || z < 0 || x >= map.size || z >= map.size || y < (map.bottom ?? 0)) break;
     if (map.solid(x, y, z)) return { x, y, z, id: map.get(x, y, z), place };
     place = { x, y, z };
   }
@@ -135,13 +137,18 @@ export function letterSites(map, p, count, words) {
       x >= map.size - 1 ||
       z < 1 ||
       z >= map.size - 1 ||
-      regionAt(map.rules.regions, x).words > words
+      regionAt(map.rules.regions, x, z).words > words
     )
       return;
     if (used.some((l) => Math.hypot(x - l.x, z - l.z) < spacing)) return;
-    const y = map.top(x, z);
-    if (![1, 2, 3, 6, 8, 12, 19].includes(map.get(x, y, z)) || Math.abs(y - p.y) > 4) return;
-    used.push({ x, z, y: y + 1 });
+    // Find a walkable floor near the reader's level, including under a cave roof.
+    for (const offset of [0, -1, 1, -2, 2, -3, 3]) {
+      const y = Math.floor(p.y) + offset;
+      if (![1, 2, 3, 6, 8, 12, 19, 22, 24, 28, 29, 30].includes(map.get(x, y - 1, z))) continue;
+      if (map.get(x, y, z) || map.get(x, y + 1, z)) continue;
+      used.push({ x, z, y });
+      return;
+    }
   }
   for (let i = 0; i < count; i++) {
     const col = i % 4,
@@ -164,7 +171,7 @@ export function letterSites(map, p, count, words) {
         x >= map.size ||
         z < 0 ||
         z >= map.size ||
-        regionAt(map.rules.regions, x).words > words
+        regionAt(map.rules.regions, x, z).words > words
       )
         continue;
       if (!used.some((l) => l.x === x && l.z === z) && !map.solid(x, y, z)) used.push({ x, y, z });
